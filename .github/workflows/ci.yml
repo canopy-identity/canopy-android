@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+  # The release workflow runs these same checks on the tagged commit before it
+  # publishes anything, so the two cannot drift apart.
+  workflow_call:
+
+# Read-only: the job checks out, builds and tests; it writes nothing back.
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run already going for it. Runs on
+# main and development, and a release's run, always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Format, build, test, lint, generated files, dependencies, publication
+    # Pinned rather than ubuntu-latest, so a new image never changes the
+    # toolchain under a pull request. The image carries the Android SDK with
+    # the platform (android-37.0) and build tools (36.0.0) the build uses.
+    runs-on: ubuntu-26.04
+    # A clean run takes a few minutes. A hung runner otherwise holds the job
+    # for GitHub's default of six hours.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The JDK Gradle runs on, pinned to one release so a new JDK never
+      # changes the build under a pull request. The Android Gradle plugin needs
+      # 17 or later; the library itself compiles to Java 17 bytecode whatever
+      # JDK runs the build.
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13+9"
+
+      # Caches Gradle's downloads between runs, and checks that the committed
+      # gradle-wrapper.jar is a genuine Gradle release before anything runs it.
+      - uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Toolchain
+        run: |
+          java -version
+          ./gradlew --version
+
+      # Checked first because it is the cheap failure.
+      - name: Formatting
+        run: ./gradlew spotlessCheck
+
+      - name: Build
+        run: ./gradlew assemble
+
+      # The SDK's unit tests and the generator's.
+      - name: Unit tests
+        run: ./gradlew test
+
+      # Lint on the release variant, the one that is published. A warning
+      # fails it (canopy/build.gradle.kts says why).
+      - name: Lint
+        run: ./gradlew :canopy:lintRelease
+
+      # Fails when a committed generated file no longer matches what Canopy
+      # publishes. Skips (exit 0, loudly) when a source cannot be reached, so
+      # a network blip does not read as "the API changed".
+      - name: Generated files match what Canopy publishes
+        run: ./gradlew :tools:generate --args=--check
+
+      # Every module an app inherits by installing the SDK must be on the
+      # allowlist in canopy/runtime-dependencies.txt: anything that appears
+      # here is a supply-chain surface every app that installs it inherits.
+      - name: Runtime dependencies match the allowlist
+        run: ./gradlew :canopy:checkRuntimeDependencies
+
+      # Maven Central refuses a release whose POM lacks any of these, and a
+      # refusal is only found at release time. Checked here, without keys or
+      # network, so a change that drops one fails on its pull request.
+      - name: The POM carries what Maven Central requires
+        run: |
+          ./gradlew :canopy:generatePomFileForMavenPublication
+          pom=canopy/build/publications/maven/pom-default.xml
+
+          for element in groupId artifactId version name description url licenses developers scm; do
+            if ! grep -q "<$element>" "$pom"; then
+              echo "::error::The published POM has no <$element>."
+              exit 1
+            fi
+          done
+
+          echo "confirmed: the POM names its coordinates, name, description, URL, licence, developers and SCM"

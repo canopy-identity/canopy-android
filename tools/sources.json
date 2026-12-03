@@ -1,0 +1,36 @@
+{
+  "openapi": [
+    {
+      "url": "https://canopy-io.com/openapi/oauth.json",
+      "override": "CANOPY_OAUTH_SPEC_URL",
+      "output": "canopy/src/main/kotlin/com/canopyio/generated/OAuthSchemas.kt",
+      "schemas": [
+        "OpenIdConfigurationResponseDto",
+        "OAuthTokenResponseDto",
+        "OAuthErrorResponseDto"
+      ]
+    },
+    {
+      "url": "https://canopy-io.com/openapi/portal.json",
+      "override": "CANOPY_PORTAL_SPEC_URL",
+      "output": "canopy/src/main/kotlin/com/canopyio/generated/PortalSchemas.kt",
+      "schemas": [
+        "IdentityPermissionEvaluateDto",
+        "IdentityPermissionCheckDto",
+        "IdentityPermissionDecisionDto",
+        "IdentityOrganizationResponseDto",
+        "IdentityOrganizationRoleDto",
+        "PageMetaDto",
+        "ErrorResponseDto",
+        "ApiErrorBodyDto"
+      ]
+    }
+  ],
+  "conformance": [
+    {
+      "url": "https://canopy-io.com/conformance/session.json",
+      "override": "CANOPY_SESSION_CONFORMANCE_URL",
+      "output": "canopy/src/test/resources/session-conformance.json"
+    }
+  ]
+}

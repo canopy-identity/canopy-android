@@ -1,0 +1,16 @@
+.DS_Store
+
+# Gradle
+.gradle/
+.kotlin/
+build/
+
+# Android: the SDK location on this machine.
+local.properties
+
+# IntelliJ IDEA and Android Studio
+.idea/
+*.iml
+
+# Local planning notes: the canopy repository ignores these by the same convention.
+PLAN.md

@@ -1,0 +1,195 @@
+name: Release
+
+# Publishes a version to Maven Central and creates its GitHub Release when a
+# version tag is pushed.
+#
+# The tag is a plain MAJOR.MINOR.PATCH with no `v` prefix, the same string as
+# `CanopySdk.VERSION` and the version the artifact is published under. It is
+# pushed by hand once the `release:` pull request from development is merged
+# into main (CONTRIBUTING.md, "Releasing"). This workflow refuses a tag that is
+# not on main, that differs from `CanopySdk.VERSION`, or whose version has no
+# section in CHANGELOG.md, and runs every CI check on the tagged commit before
+# it publishes anything.
+#
+# Publishing to Maven Central is the irreversible step: a version, once
+# published, can never be replaced or deleted. Everything that can refuse a
+# release therefore runs before it.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+# Never run two releases at once; never cancel one in flight.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: CI checks on the tagged commit
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  verify:
+    name: The tag is a version on main that matches the source and the changelog
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # Full history, so the tag can be proven to be on main.
+          fetch-depth: 0
+
+      - name: Tag, source version and changelog agree
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$TAG"; then
+            echo "::error::Tag $TAG is not a plain MAJOR.MINOR.PATCH."
+            exit 1
+          fi
+
+          # Only main is released. A tag on any other commit, even one that
+          # passes every check, is refused.
+          git fetch --no-tags origin main
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $TAG points at a commit that is not on main."
+            exit 1
+          fi
+
+          source_version="$(sed -n 's/^    public const val VERSION: String = "\(.*\)"$/\1/p' canopy/src/main/kotlin/com/canopyio/CanopySdk.kt)"
+
+          if [ "$source_version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match CanopySdk.VERSION (${source_version:-not found})."
+            exit 1
+          fi
+
+          if ! grep -Eq "^## \[${TAG//./\\.}\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $TAG."
+            exit 1
+          fi
+
+          # The section is the GitHub Release's notes; an empty one is refused
+          # here, before anything is published, not after.
+          awk -v heading="## [$TAG]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::The CHANGELOG.md section for $TAG is empty."
+            exit 1
+          fi
+
+          echo "Releasing $TAG"
+
+  publish:
+    name: Publish to Maven Central
+    needs: [checks, verify]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    # The signing key and the Central Portal token live in this environment,
+    # which admits only version tags (CONTRIBUTING.md, "Releasing"), so no
+    # other workflow or branch can read them.
+    environment: maven-central
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The same JDK as CI (ci.yml says why it is pinned).
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13+9"
+
+      # Read-only: a release run never writes the cache that pull requests
+      # read.
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
+
+      # A re-run reaches here with the version possibly already published.
+      # Central refuses a version it already holds, so a version already there
+      # is left as it is and the run moves on to the GitHub Release.
+      - name: Already on Maven Central?
+        id: existing
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          group="$(sed -n 's/^canopy\.group=//p' gradle.properties)"
+          artifact="$(sed -n 's/^canopy\.artifact=//p' gradle.properties)"
+          url="https://repo1.maven.org/maven2/${group//.//}/$artifact/$TAG/$artifact-$TAG.pom"
+
+          if curl --silent --fail --head "$url" >/dev/null; then
+            echo "$group:$artifact:$TAG is already on Maven Central; not publishing it again"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Signs every file, uploads the deployment through the Central Portal,
+      # releases it once Central has validated it, and waits until it is
+      # published, so a refusal fails this step. The configuration cache is
+      # off so no cache entry on the runner holds the credentials.
+      - name: Publish
+        if: steps.existing.outputs.published == 'false'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew :canopy:publishAndReleaseToMavenCentral --no-configuration-cache
+
+  github-release:
+    name: Create the GitHub Release
+    needs: publish
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The notes are the changelog section itself, so the release can never
+      # describe a version differently from what the repository says.
+      - name: Release notes from the changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          awk -v heading="## [$TAG]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+
+          cat "$RUNNER_TEMP/notes.md"
+
+      # A re-run reaches here with the release already made. Creating it twice
+      # would fail the job, so an existing release is left as it is.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; leaving it"
+            exit 0
+          fi
+
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Released $TAG"
