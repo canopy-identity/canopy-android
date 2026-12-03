@@ -137,7 +137,7 @@ mavenPublishing {
         developers {
             developer {
                 id = "canopy-identity"
-                name = "Canopy Identity Inc."
+                name = "Canopy IO"
                 url = "https://canopy-io.com"
             }
         }

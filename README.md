@@ -148,4 +148,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full set of checks, regenerating 
 
 ## License
 
-MIT © Canopy Identity Inc.
+MIT © Canopy IO
