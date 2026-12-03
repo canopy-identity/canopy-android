@@ -9,6 +9,8 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 ### Added
 
 - The library skeleton: the `canopy-android` library for Android 7.0
