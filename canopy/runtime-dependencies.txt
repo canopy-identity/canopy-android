@@ -1,0 +1,11 @@
+# Every module an app inherits by installing the SDK: the release variant's
+# runtime classpath, transitive dependencies included, as group:module:version.
+#
+# `./gradlew :canopy:checkRuntimeDependencies` (part of `check`, and a CI step)
+# fails when the resolved set differs from this list in either direction, so a
+# dependency, or a new version of one, is added here on purpose or not at all.
+#
+# Today the list is what Kotlin itself requires: its standard library, and the
+# annotations artifact the standard library depends on.
+org.jetbrains.kotlin:kotlin-stdlib:2.3.21
+org.jetbrains:annotations:13.0
