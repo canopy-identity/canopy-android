@@ -6,7 +6,7 @@ The official Kotlin client library for [Canopy](https://canopy-io.com), hierarch
 
 In development, and not yet ready for production use. Versions stay below 1.0 while the SDK takes shape, and a minor version may change what callers write.
 
-What exists today is the library itself: the `canopy` Android library, whose only public declaration is `CanopySdk.VERSION`, and the tooling that keeps it in step with Canopy's API. Signing a person in, holding their session and checking their permissions are not built yet. No version has been published.
+What exists today is the library itself: the `canopy` Android library, whose only public declaration is `CanopySdk.VERSION`, and the tooling that keeps it in step with Canopy's API. Signing a person in, holding their session and checking their permissions are not built yet. Version 0.1.0 on Maven Central is that skeleton.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ The library's only runtime dependency is the Kotlin standard library: installing
 
 ## Installation
 
-Once a version is published, add it from Maven Central. In your module's `build.gradle.kts`:
+Add it from Maven Central. In your module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
