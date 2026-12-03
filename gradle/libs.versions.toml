@@ -1,0 +1,33 @@
+# Every version this repository builds with, pinned exactly: no ranges, no
+# `latest`, no `+`, so a build today and a build next month resolve the same
+# artifacts. Raise a version on purpose, in its own pull request.
+
+[versions]
+# The Android Gradle plugin, the Kotlin Gradle plugin and Gradle itself
+# (gradle/wrapper/gradle-wrapper.properties) are chosen together: Kotlin 2.5.0
+# supports Gradle 8.14 to 9.8.1 and AGP 8.8.2 to 9.4.1, and AGP 9.4 needs
+# Gradle 9.6.0 or later. Change one, and check the other two still agree.
+agp = "9.4.1"
+kotlin = "2.5.0"
+# The Kotlin standard library the published library declares, and the language
+# and API version it compiles to (canopy/build.gradle.kts says why it is older
+# than the compiler).
+kotlinStdlib = "2.3.21"
+mavenPublish = "0.37.0"
+spotless = "8.12.0"
+ktfmt = "0.64"
+junit = "4.13.2"
+# Android ships org.json; the JVM that runs the unit tests does not, and the
+# android.jar the tests compile against has only stubs of it. Tests only.
+orgJson = "20260814"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+org-json = { module = "org.json:json", version.ref = "orgJson" }
+ktfmt = { module = "com.facebook:ktfmt", version.ref = "ktfmt" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
