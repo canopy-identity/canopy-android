@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Discovery, the token endpoint and Canopy's API. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Holds a sign-in's place in the app's task while the Custom Tab is open. -->
+        <activity
+            android:name="com.canopyio.hostedlogin.AuthorizationManagementActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+            Receives the redirect. The app names its private-use scheme in the
+            canopyRedirectScheme manifest placeholder.
+        -->
+        <activity
+            android:name="com.canopyio.CanopyRedirectActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="${canopyRedirectScheme}" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

@@ -9,10 +9,21 @@ Guidance for AI coding agents.
   `CONTRIBUTING.md` covers the checks, the generated files and releasing. Run
   every check it lists before calling a change done.
 - The library's runtime dependencies must match `canopy/runtime-dependencies.txt`
-  exactly; CI fails if one appears that is not listed. Today the list holds only
-  what Kotlin itself requires. Never add a dependency, or change the list,
+  exactly; CI fails if one appears that is not listed. The SDK declares two
+  dependencies, `kotlinx-coroutines` and AndroidX Browser; the rest of the list
+  is what they and Kotlin require. Never add a dependency, or change the list,
   without asking. Prefer what Android and the Kotlin standard library ship
-  (`org.json`, `kotlin.io.encoding.Base64`) to a library.
+  (`org.json`, `HttpURLConnection`, `kotlin.io.encoding.Base64`, the Android
+  Keystore) to a library.
+- The public API is small on purpose: `CanopyClient` and the types its calls
+  take and return. Everything else is `internal`, with explicit API mode on;
+  every public declaration has KDoc.
+- Tests are JVM unit tests under `canopy/src/test`, never instrumented or
+  Robolectric. The HTTP transport, the clock, the Custom Tab launcher and the
+  Keystore key sit behind internal interfaces so tests replace them.
+  `SessionConformanceReplayTest` replays every conformance case through the
+  real client; a case needing a capability the client lacks is reported as
+  skipped, and a capability the replay does not know fails.
 - `canopy/src/main/kotlin/com/canopyio/generated/` and
   `canopy/src/test/resources/session-conformance.json` are generated from what
   Canopy publishes; never edit them by hand (`./gradlew :tools:generate`). The
