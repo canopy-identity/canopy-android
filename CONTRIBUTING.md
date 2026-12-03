@@ -34,8 +34,10 @@ Every module an app inherits by installing the SDK (the release variant's
 runtime classpath, transitive dependencies included) must be listed, with its
 version, in `canopy/runtime-dependencies.txt`, and
 `./gradlew :canopy:checkRuntimeDependencies` fails when the two differ in
-either direction. Today the list holds only what Kotlin itself requires: the
-standard library and the annotations artifact it depends on.
+either direction. The SDK declares two dependencies of its own:
+`kotlinx-coroutines`, because the client's calls are suspend functions and its
+change notifications a `Flow`, and AndroidX Browser, for the Custom Tab. The
+rest of the list is what those two and Kotlin require.
 
 Anything the SDK depends on is resolved into every app that installs it, so a
 dependency is added on purpose, with the allowlist changed in the same pull
@@ -64,7 +66,9 @@ hand:
   shipped. The value class reads any value, and writes it back unchanged.
 - `canopy/src/test/resources/session-conformance.json`: the session conformance
   cases, what a client signing a person in through Canopy's hosted login must
-  do.
+  do. `SessionConformanceReplayTest` replays each case through the real
+  `CanopyClient`, and reports a case that needs a browser page
+  (`page_redirect`, `silent_resume`) as skipped.
 
 ```bash
 ./gradlew :tools:generate                  # write them

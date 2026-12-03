@@ -86,8 +86,11 @@ kotlin {
 dependencies {
     // The SDK's own runtime dependencies go here, and each one must also be in
     // runtime-dependencies.txt or `checkRuntimeDependencies` fails.
+    implementation(libs.androidx.browser)
+    api(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
 }
 
