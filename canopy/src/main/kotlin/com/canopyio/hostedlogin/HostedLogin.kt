@@ -134,7 +134,12 @@ internal class HostedRefresher(
             }
         }
 
-        return IssuedTokens(answer.accessToken, answer.refreshToken, idToken, answer.expiresIn)
+        return IssuedTokens(
+            answer.accessToken,
+            answer.refreshToken,
+            idToken,
+            answer.expiresIn.toDouble(),
+        )
     }
 }
 
@@ -281,7 +286,7 @@ internal class HostedLogin(
                         tokens.accessToken,
                         tokens.refreshToken,
                         idToken,
-                        tokens.expiresIn,
+                        tokens.expiresIn.toDouble(),
                     ),
                     signOuts,
                 )

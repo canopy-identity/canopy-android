@@ -29,6 +29,35 @@ class KotlinEmitterTest {
     }
 
     @Test
+    fun freeFormObjectIsKeptAsTheJsonObjectItArrivesIn() {
+        val source =
+            emit(
+                """{"ErrorDto":{"type":"object","required":["code"],"properties":{
+                    "code":{"type":"string"},
+                    "data":{"type":"object","additionalProperties":true}}}}""",
+                listOf("ErrorDto"),
+            )
+
+        assertTrue(source.contains("val data: JSONObject?"))
+        assertTrue(source.contains("readObject(value, \"ErrorDto.data\")"))
+        assertTrue(source.contains("json.put(\"data\", data)"))
+    }
+
+    @Test
+    fun inlineObjectWithNamedPropertiesIsRefused() {
+        val error =
+            assertThrows(UnsupportedSchemaException::class.java) {
+                emit(
+                    """{"ErrorDto":{"type":"object","properties":{
+                        "data":{"type":"object","properties":{"a":{"type":"string"}}}}}}""",
+                    listOf("ErrorDto"),
+                )
+            }
+
+        assertEquals("ErrorDto.data", error.location)
+    }
+
+    @Test
     fun propertiesKeepDocumentOrderAndOptionalityAndKotlinNames() {
         val source =
             emit(
