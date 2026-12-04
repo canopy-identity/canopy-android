@@ -211,8 +211,8 @@ A failure is a `CanopyError`, carrying the same error codes as Canopy's other SD
 
 ## Learn more
 
-- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps)
-- [Android SDK](https://canopy-io.com/docs/sdks-and-libraries/android)
+- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps#android)
+- [SDKs and Libraries](https://canopy-io.com/docs/sdks-and-libraries)
 
 ## Contributing
 
