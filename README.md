@@ -2,10 +2,6 @@
 
 The official Kotlin client library for [Canopy](https://canopy-io.com), hierarchical identity and access management for B2B SaaS.
 
-## Status
-
-In development, and not yet ready for production use. Versions stay below 1.0 while the SDK takes shape, and a minor version may change what callers write.
-
 ## What it does
 
 `CanopyClient` signs a person in to your app through Canopy's hosted login and holds their session:
@@ -41,7 +37,7 @@ dependencies {
 }
 ```
 
-Name an exact version and move to a new one when you choose to, since a minor version may change what callers write while the SDK is below 1.0.
+Name an exact version and move to a new one when you choose to.
 
 The SDK's manifest, merged into your app's, declares the `INTERNET` permission and the activities that run the Custom Tab; one of them, `com.canopyio.CanopyRedirectActivity`, receives every address on the `canopyRedirectScheme` scheme. Your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer.
 
