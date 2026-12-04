@@ -213,7 +213,6 @@ A failure is a `CanopyError`, carrying the same error codes as Canopy's other SD
 
 - [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps)
 - [Android SDK](https://canopy-io.com/docs/sdks-and-libraries/android)
-- [Changelog](./CHANGELOG.md)
 
 ## Contributing
 
