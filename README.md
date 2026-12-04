@@ -1,53 +1,47 @@
 # Canopy SDK for Android
 
-The official Kotlin client library for [Canopy](https://canopy-io.com), hierarchical identity and access management for B2B SaaS.
+Sign people in to an Android app with [Canopy](https://canopy-io.com), through Canopy's hosted login in a Custom Tab, keep their session encrypted on the device, and decide what each screen shows from the person's permissions.
 
-## Status
+## Which package
 
-In development, and not yet ready for production use. Versions stay below 1.0 while the SDK takes shape, and a minor version may change what callers write.
+- **A native iPhone app:** the [iOS SDK](https://github.com/canopy-identity/canopy-ios), the Swift package `Canopy`.
+- **A native Android app:** this package, `com.canopy-io:canopy-android`.
+- **A Flutter app:** the [Flutter plugin](https://github.com/canopy-identity/canopy-flutter), `canopy_flutter`, which is built on the iOS and Android SDKs.
+- **A web app:** [`@canopy-io/browser`](https://www.npmjs.com/package/@canopy-io/browser), whose README names the package for each kind of web app.
 
-## What it does
+## Install
 
-`CanopyClient` signs a person in to your app through Canopy's hosted login and holds their session:
+Add it from Maven Central at an exact version. In your app module's `build.gradle.kts`:
 
-- **Sign-in** opens the hosted pages in a Custom Tab as a public OAuth client with PKCE: no client secret ships in the app. It checks the answer's `state` and the ID token's issuer, audience, nonce and expiry before keeping anything. The redirect address is a private-use scheme (`com.example.app:/callback`) or an `https` App Link your app is verified for.
-- **The session** is kept in a file in the app's private, no-backup storage, encrypted with AES-GCM under a key held in the Android Keystore, so it is never copied to another device. The access token is refreshed when it is within 60 seconds of expiring, calls made at the same time share one refresh, and the session ends on its own only when Canopy refuses a refresh; `onSessionEnd` tells you when it does.
-- **Sign-out** forgets the session, revokes its refresh token, and ends the person's Canopy session in a Custom Tab, so the next sign-in asks for them again. A sign-out is never undone by a sign-in or a refresh that finishes after it.
-- **Permission checks** answer whether the person holds a permission, at a node or anywhere, from the access token when it can say and otherwise from Canopy's API, with the checks a screen asks for gathered into one request: every check asked within 8 milliseconds of the first, from any coroutine, goes together. A failed check is kept for 30 seconds, or as long as the answer's `Retry-After` says, so a screen that recomposes cannot turn an outage into a stream of requests. Checks decide what a screen shows; your API still authorizes every request.
-- **Organizations** lists the organizations the person belongs to, for a switcher; signing in again with one switches to it.
+```kotlin
+dependencies {
+    implementation("com.canopy-io:canopy-android:0.2.0")
+}
+```
 
-## Requirements
+Android 7.0 (API level 24) or later, an app compiled against API level 37 or later, and Kotlin 2.3 or later in the app that installs it. Installing it adds two libraries to your app, with what they depend on: `kotlinx-coroutines`, since the client's calls are suspend functions, and AndroidX Browser, for the Custom Tab. [`canopy/runtime-dependencies.txt`](canopy/runtime-dependencies.txt) lists every module, with its version.
 
-- Android 7.0 (API level 24) or later
-- Kotlin 2.3 or later in the app that installs it
+### Build settings
 
-Installing the SDK adds two libraries to your app, with what they depend on: `kotlinx-coroutines` (the client's calls are suspend functions) and AndroidX Browser (the Custom Tab). [`canopy/runtime-dependencies.txt`](canopy/runtime-dependencies.txt) lists every module, with its version.
-
-## Installation
-
-Add it from Maven Central, and name the scheme of your redirect address. In your app module's `build.gradle.kts`:
+In the same file, compile against API level 37 (it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
 
 ```kotlin
 android {
+    compileSdk = 37
+
     defaultConfig {
         // The scheme of the redirect address you register: com.example.app
         // for com.example.app:/callback.
         manifestPlaceholders["canopyRedirectScheme"] = "com.example.app"
     }
 }
-
-dependencies {
-    implementation("com.canopy-io:canopy-android:0.2.0")
-}
 ```
 
-Name an exact version and move to a new one when you choose to, since a minor version may change what callers write while the SDK is below 1.0.
-
-The SDK's manifest, merged into your app's, declares the `INTERNET` permission and the activities that run the Custom Tab; one of them, `com.canopyio.CanopyRedirectActivity`, receives every address on the `canopyRedirectScheme` scheme. Your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer.
+The SDK's manifest, merged into your app's, declares the `INTERNET` permission and the activities that run the Custom Tab; `com.canopyio.CanopyRedirectActivity` receives every address on the `canopyRedirectScheme` scheme, and your build fails at manifest merging if the placeholder is not set. Choose a scheme that is yours alone, such as your application id, so no other app receives the answer.
 
 ### Redirecting through an App Link
 
-To use an `https` redirect address instead, such as `https://app.example.com/callback`, verify your app for that host ([Digital Asset Links](https://developer.android.com/training/app-links/verify-android-applinks)) and add the address to the SDK's redirect activity in your `AndroidManifest.xml`:
+To redirect through an `https` App Link instead, such as `https://app.example.com/callback`, verify your app for that host with [Digital Asset Links](https://developer.android.com/training/app-links/verify-android-applinks) and add the address to the SDK's redirect activity in your `AndroidManifest.xml`:
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -70,11 +64,23 @@ To use an `https` redirect address instead, such as `https://app.example.com/cal
 </manifest>
 ```
 
-The `canopyRedirectScheme` placeholder must still be set; set it to your application id.
+The `canopyRedirectScheme` placeholder must still be set: set it to your application id.
 
-## Usage
+## Hosted Login
 
-Register a public OAuth client in the Developer Console with your redirect address, then create one client for the app, for example in your `Application`:
+The person signs in on Canopy's hosted pages in a Custom Tab and comes back to your app. The app is a **public** OAuth client: it has a client ID and nothing else to keep, PKCE binds each sign-in to the app that started it, and the answer's `state` and the ID token's issuer, audience, nonce and expiry are checked before anything is kept. The session is kept in a file in the app's private, no-backup storage, encrypted with AES-GCM under a key held in the Android Keystore, so it is never copied to another device.
+
+**Setup**
+
+1. In the Developer Console, open **Access Control → Integrations → OAuth Clients** and click **Register OAuth Client**. Set **Client Type** to **Public**, give the client a **Name**, add your redirect address under **Redirect URIs** with **Add URI**, and click **Register**. Copy the **Client ID** the dialog shows; a public client has no secret.
+2. Click the client's row to open its **OAuth Client Details** drawer, click **Edit client**, add your sign-out address under **Post-logout redirect URLs** with **Add URL**, and click **Save Changes**.
+3. The drawer's **Credentials** show the **Issuer** to configure the app with. The SDK reads every other endpoint from its discovery document.
+
+Each address is matched exactly. Use a private-use scheme in reverse-domain form, such as `com.example.app:/callback` and `com.example.app:/signed-out`, whose scheme is the `canopyRedirectScheme` placeholder; the scheme takes letters, digits, `+`, `-` and `.` only, so leave an underscore out of it. An `https` App Link your app declares works too ([Redirecting through an App Link](#redirecting-through-an-app-link)).
+
+**Example**
+
+Create one client for the app and keep it for the app's life, for example in your `Application`:
 
 ```kotlin
 import com.canopyio.CanopyClient
@@ -82,8 +88,8 @@ import com.canopyio.CanopyError
 
 val canopy = CanopyClient(
     context = this,
-    issuer = "https://<your auth domain>/environments/<environment-id>",
-    clientId = "<client-id>",
+    issuer = "https://auth.canopy-io.com/environments/<environment_id>",
+    clientId = "<public client_id>",
     redirectUri = "com.example.app:/callback",
     postLogoutRedirectUri = "com.example.app:/signed-out",
     onSessionEnd = { error ->
@@ -98,54 +104,127 @@ Then, from a coroutine:
 // At launch: read the session kept from the last run.
 canopy.restoreSession()
 
-// Sign in. Throws CanopyError.Cancelled if the person closes the Custom Tab.
+// From your sign-in button.
 try {
     canopy.signIn()
 } catch (_: CanopyError.Cancelled) {
-    // Show the sign-in button again.
+    // The person closed the Custom Tab: show the sign-in button again.
 }
 
-// Call your API with a current access token; null when nobody is signed in.
-canopy.getAccessToken()?.let { token ->
-    connection.setRequestProperty("Authorization", "Bearer $token")
-}
-
-// Decide what to show.
-val canEdit = canopy.checkPermission("projects.edit", nodeId = "<node-id>")
-
-// Re-render when the session or an answer changes. A change made before you
-// start collecting is not replayed, so read the snapshot once when you start.
-canopy.changes().collect {
-    val snapshot = canopy.getSnapshot()
-}
-
+// From your sign-out button.
 canopy.signOut()
 ```
 
-In Compose, each composable can check from its own `LaunchedEffect` or `produceState`: the checks one screen asks for within 8 milliseconds leave in one request. `getPermissionState` and `getOrganizationsState` answer at once from what is held, for rendering between `changes()` emissions.
+Every method is safe to call from any coroutine on any thread, including the main thread: the work runs off it.
+
+## API
+
+**Client** (`CanopyClient`)
+
+- `context` is any context of the app; the client keeps only the application context. `issuer` is the Environment's issuer, or your custom auth domain once one is active. `clientId` is the public client's **Client ID**. `redirectUri` and `postLogoutRedirectUri` are addresses registered on the client; without a `postLogoutRedirectUri`, the person closes Canopy's signed-out page themselves.
+- `scopes` is `openid`, `profile` and `email` when left out, and each must be registered on the client. Ask for `permissions` too once the client holds it (it is added to a client's scopes through the API), so the access token can answer permission checks itself.
+- `tokenStore` replaces the default `KeystoreTokenStore`, named after the issuer and the client, with a `TokenStore` of your own.
+- `onSessionEnd` is called once, on a background thread, when the session ends on its own: Canopy refused a refresh (the session's lifetime ran out or it was revoked) or answered one with tokens that fail their checks. A refresh that could not finish (no answer, a server fault, a rate limit) ends nothing.
+
+**Session**
+
+- `restoreSession()` reads the session kept from the last run. Until it, or the first call that needs a token, has read the store, the session's status is `LOADING`.
+- `signIn(options)` opens the hosted sign-in in a Custom Tab over the app, its toolbar showing the sign-in host. The tab closes by itself once the person has signed in. A sign-in replaces any session held.
+- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in a Custom Tab with the ID token as the hint, so the next sign-in asks for the person again. The tab comes back to the app by itself on `postLogoutRedirectUri`. It reads the discovery document before it forgets the session: if Canopy cannot be reached before then, `signOut()` throws and the session stands. Once the session is forgotten it stays forgotten, even when a later step fails, and a sign-in or a refresh that finishes after a sign-out keeps nothing.
+- `getAccessToken()` returns a current access token for your own API, or `null` when nobody is signed in. It is refreshed when a call needs one that is about to expire, not on a timer, and calls made at the same time share one refresh. A refresh that could not finish throws its error and keeps the session, so the next call tries again. `refresh()` trades the refresh token for new tokens now.
+- `getSnapshot()` gives the session now: its `status` (`LOADING`, `SIGNED_IN` or `SIGNED_OUT`), the ID token's `claims` while signed in, and the `error` that ended the last sign-in or the session. `changes()` is a `Flow` that emits each time the session, a permission answer or the organizations change, so read what you render again when it does. A change made before you start collecting is not replayed, so read the snapshot once when you start.
+
+```kotlin
+canopy.changes().collect {
+    val snapshot = canopy.getSnapshot()
+
+    // snapshot.status is LOADING, SIGNED_IN or SIGNED_OUT, and
+    // snapshot.claims?.email names the person who is signed in.
+}
+
+canopy.getAccessToken()?.let { token ->
+    connection.setRequestProperty("Authorization", "Bearer $token")
+}
+```
+
+**Claims**
+
+- `getClaims()` reads the ID token's claims (`email`, `name`, `organizationId` and the rest), and `getAccessTokenClaims()` the access token's (`permissions`, `organizationId`, `organizationPermissions` and the rest), for display and gating only.
+
+**Organizations**
+
+- `listOrganizations()` returns the organizations the signed-in person belongs to, for an organization switcher: each `Organization` carries its `id`, `name` and `slug` and the person's `roles` there. It is read once and held like a check, until the token is refreshed, the organization changes or the person signs out. `getOrganizationsState()` says what is held without asking.
+- To switch, sign in again with the organization's id: the Custom Tab opens again, and the answer replaces the session with one acting in that organization.
+
+```kotlin
+val organizations = canopy.listOrganizations()
+
+// Switch to the organization the person picked.
+canopy.signIn(SignInOptions(organization = organization.id))
+```
+
+**Sign-in options** (`SignInOptions`)
+
+- `prompt = SignInOptions.Prompt.LOGIN` shows the form even when the browser holds a Canopy session.
+- `prompt = SignInOptions.Prompt.NONE` shows no sign-in page: it answers at once from the browser's Canopy session, or fails with an error whose `needsSignIn` is true, as it always does when an `organization` is given too.
+- `organization` signs straight into an organization, by its id. `loginHint` is an email address to put in the form. `uiLocales` is the languages to show the hosted pages in, most preferred first (`"es fr"`).
+
+```kotlin
+canopy.signIn(SignInOptions(prompt = SignInOptions.Prompt.LOGIN))
+```
+
+## Permissions
+
+```kotlin
+val canEdit = canopy.checkPermission("projects.edit", nodeId = project.nodeId)
+
+// What is held now, without asking.
+val state = canopy.getPermissionState("projects.edit", nodeId = project.nodeId)
+```
+
+- `checkPermission(permission, nodeId)` answers whether the signed-in person holds a permission at a node, walking its ancestors, or anywhere in the Environment without a node. `checkPermissions(checks)` asks several at once and answers in their order. With nobody signed in the answer is `false`.
+- `getPermissionState(permission, nodeId)` says what is known without asking: `Loading`, `Allowed`, `Denied` or `Error`. Show a gated control only on `Allowed`. It is a suspend function too, so a composable calls it from `produceState`.
+- `listPermissions()` lists every key the person holds anywhere.
+
+**How the checks are sent.** The access token answers what it can at once, with no request: with the `permissions` scope it carries what the person holds anywhere and, in a session inside an organization, what they hold at that organization. The rest go to Canopy's API, and the checks asked within 8 milliseconds of the first, from any coroutine, go together, up to 100 checks a request, so the composables of a screen, each asking from its own `LaunchedEffect` or `produceState`, share one. Each answer is held until the access token is refreshed, the organization changes or the person signs out, a check already held or on its way is never sent again, and nothing is asked again on a timer. A failed check is held for 30 seconds, or longer when the answer's `Retry-After` asks for longer, so a screen that recomposes cannot turn an outage into a stream of requests.
+
+**A lazy list asks for its rows in one call.** A `LazyColumn` composes its rows as they scroll into view, on different frames, so rows that each ask for themselves fall outside one window and can send a request each. When the list's data arrives, ask for every row with one `checkPermissions` call, and let each row read its answer with `getPermissionState`, which asks nothing.
+
+```kotlin
+import com.canopyio.PermissionCheck
+
+val answers = canopy.checkPermissions(
+    projects.map { PermissionCheck("projects.edit", nodeId = it.nodeId) },
+)
+```
+
+These checks decide what a screen shows. Your API still verifies the access token and authorizes every request it receives.
 
 ## Errors
 
-Every failure is a `CanopyError`, carrying the same error codes as Canopy's other SDKs:
+A failure is a `CanopyError`, carrying the same error codes as Canopy's other SDKs, with one exception: a stored session that cannot be read throws the store's own error. Branch on `code`, never on a message.
 
-- `CanopyError.Refused`: Canopy answered and refused, or the client refused what it was handed. Branch on `code`: an OAuth `error` (`invalid_grant`, `login_required`), the API's `error.code` (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response. `needsSignIn` is true when the person has to sign in through the hosted pages.
-- `CanopyError.Unreachable`: no answer could be read.
+- `CanopyError.Refused`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in through the hosted pages: show your sign-in button rather than trying again silently.
+- `CanopyError.Unreachable`: no answer could be read from Canopy, or no browser could open the Custom Tab.
 - `CanopyError.Cancelled`: the person closed the Custom Tab without finishing. Nothing changed.
-- `CanopyError.UnsupportedRedirectUri`: the redirect or post-logout address cannot receive an answer on Android (an `http` address, for example).
+- `CanopyError.UnsupportedRedirectUri`: the redirect or sign-out address cannot receive an answer on Android, such as an `http` address.
 
-## How it stays in step with the API
+## Learn more
 
-The types the SDK reads from and sends to Canopy are generated from the same [OpenAPI documents](https://canopy-io.com/openapi) that render Canopy's API reference, and CI fails when the committed types no longer match them, so the SDK cannot silently describe an API that has moved on. The session conformance cases Canopy publishes are committed beside the tests in the same way, and the tests replay each one through `CanopyClient`.
+- [Native & Mobile Apps](https://canopy-io.com/docs/authentication/native-apps#android)
+- [SDKs and Libraries](https://canopy-io.com/docs/sdks-and-libraries)
 
-## Developing
+## Contributing
 
 ```bash
 ./gradlew assemble
 ./gradlew test
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full set of checks, regenerating the generated files, and releasing.
+The build needs a JDK 17 or later and the Android SDK with the Android 37 platform installed. [CONTRIBUTING.md](CONTRIBUTING.md) has the full set of checks, regenerating the generated files, and releasing.
+
+**How it stays in step with the API.** The types the SDK reads from and sends to Canopy are generated from the same [OpenAPI documents](https://canopy-io.com/openapi) that render Canopy's API reference, and CI fails when the committed types no longer match them. The session conformance cases Canopy publishes are committed beside the tests the same way, and the tests replay each one through `CanopyClient`.
 
 ## License
 
-MIT © Canopy Identity Inc.
+MIT © Canopy IO
