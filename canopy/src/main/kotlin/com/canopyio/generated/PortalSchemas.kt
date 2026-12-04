@@ -304,13 +304,13 @@ internal data class IdentityOrganizationRole(
 /** The OpenAPI schema `PageMetaDto`. */
 internal data class PageMeta(
     /** Current page number (1-based) */
-    val page: Double,
+    val page: Int,
     /** Items per page */
-    val take: Double,
+    val take: Int,
     /** Total number of items matching the query */
-    val itemCount: Double,
+    val itemCount: Int,
     /** Total number of pages */
-    val pageCount: Double,
+    val pageCount: Int,
     /** Whether a previous page exists */
     val hasPreviousPage: Boolean,
     /** Whether a next page exists */
@@ -339,17 +339,15 @@ internal data class PageMeta(
         /** Reads the JSON object the API sends; throws `JSONException` if it does not match. */
         fun fromJson(json: JSONObject): PageMeta =
             PageMeta(
-                page =
-                    readDouble(json.requiredValue("page", "PageMetaDto.page"), "PageMetaDto.page"),
-                take =
-                    readDouble(json.requiredValue("take", "PageMetaDto.take"), "PageMetaDto.take"),
+                page = readInt(json.requiredValue("page", "PageMetaDto.page"), "PageMetaDto.page"),
+                take = readInt(json.requiredValue("take", "PageMetaDto.take"), "PageMetaDto.take"),
                 itemCount =
-                    readDouble(
+                    readInt(
                         json.requiredValue("item_count", "PageMetaDto.item_count"),
                         "PageMetaDto.item_count",
                     ),
                 pageCount =
-                    readDouble(
+                    readInt(
                         json.requiredValue("page_count", "PageMetaDto.page_count"),
                         "PageMetaDto.page_count",
                     ),
@@ -396,7 +394,7 @@ internal data class ErrorResponse(val error: ApiErrorBody) {
 /** The OpenAPI schema `ApiErrorBodyDto`. */
 internal data class ApiErrorBody(
     /** HTTP status code. */
-    val statusCode: Double,
+    val statusCode: Int,
     /**
      * Stable, machine-readable error code. Present on every error; branch on this rather than on
      * `message`.
@@ -419,6 +417,16 @@ internal data class ApiErrorBody(
      * Field-level validation messages, present only on 400 responses from request-body validation.
      */
     val details: List<String>?,
+    /**
+     * Structured detail about the refusal, present only on the errors that carry it; its fields
+     * depend on `code`. For example, a version mismatch (`version_mismatch`, `409`) carries
+     * `current`, the record as the server holds it now, and `attempted_version`, the version the
+     * request sent; a plan limit (`plan_limit_exceeded`, `409`) carries `dimension`,
+     * `current_plan`, `limit`, `used`, `required_plan` and `upgrade_url`; and an identity
+     * invitation whose access window has ended (`invite.window_ended`, `400`) carries
+     * `effective_to`. Absent on every error that carries no detail.
+     */
+    val data: JSONObject?,
 ) {
     /** This value as the JSON object the API reads and writes. */
     fun toJson(): JSONObject {
@@ -447,6 +455,10 @@ internal data class ApiErrorBody(
             )
         }
 
+        if (data != null) {
+            json.put("data", data)
+        }
+
         return json
     }
 
@@ -455,7 +467,7 @@ internal data class ApiErrorBody(
         fun fromJson(json: JSONObject): ApiErrorBody =
             ApiErrorBody(
                 statusCode =
-                    readDouble(
+                    readInt(
                         json.requiredValue("statusCode", "ApiErrorBodyDto.statusCode"),
                         "ApiErrorBodyDto.statusCode",
                     ),
@@ -496,6 +508,10 @@ internal data class ApiErrorBody(
                             }
                         }
                     },
+                data =
+                    json.optionalValue("data")?.let { value ->
+                        readObject(value, "ApiErrorBodyDto.data")
+                    },
             )
     }
 }
@@ -524,12 +540,18 @@ private fun readString(value: Any, location: String): String {
     return value
 }
 
-private fun readDouble(value: Any, location: String): Double {
+private fun readInt(value: Any, location: String): Int {
     if (value !is Number) {
         throw JSONException("$location is not a number")
     }
 
-    return value.toDouble()
+    val number = value.toDouble()
+
+    if (number % 1.0 != 0.0 || number < Int.MIN_VALUE || number > Int.MAX_VALUE) {
+        throw JSONException("$location is not an integer")
+    }
+
+    return value.toInt()
 }
 
 private fun readBoolean(value: Any, location: String): Boolean {

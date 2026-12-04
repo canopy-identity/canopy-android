@@ -22,6 +22,8 @@ class UnsupportedSchemaException(val location: String, val reason: String) :
  * - properties of type `string`, `number` (`Double`), `integer` (`Int`), `boolean` and `array`, a
  *   `$ref` to another listed schema, and a `string` with an `enum`, which becomes a nested open
  *   type (below);
+ * - a free-form object property (`type: object` with `additionalProperties: true` and no
+ *   `properties`), whose fields the document does not name, as the `JSONObject` it arrives in;
  * - `nullable`, and a property not in `required`, both as a nullable property;
  * - `description`, as KDoc; `example`, `minItems` and `maxItems`, which say nothing about reading,
  *   are ignored.
@@ -460,6 +462,19 @@ class KotlinEmitter(document: Json, private val listed: List<String>) {
                     ?: throw UnsupportedSchemaException(location, "an array without items")
 
             return ValueType.ListOf(valueType(items, "$location[]", nullableAllowed = false))
+        }
+
+        if (schema["type"] == Json.Text("object")) {
+            allowOnly(setOf("type", "additionalProperties") + nullable, schema, location)
+
+            if (schema["additionalProperties"] != Json.Bool(true)) {
+                throw UnsupportedSchemaException(
+                    location,
+                    "an inline object is handled only with additionalProperties: true",
+                )
+            }
+
+            return ValueType.Primitive("JSONObject", "readObject")
         }
 
         throw UnsupportedSchemaException(location, "a schema of this type is not handled")
