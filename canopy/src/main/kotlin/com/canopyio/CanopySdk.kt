@@ -10,5 +10,5 @@ public object CanopySdk {
      * that differs from it, so it is changed only as part of preparing a release (see
      * `CONTRIBUTING.md`).
      */
-    public const val VERSION: String = "0.2.0"
+    public const val VERSION: String = "0.2.1"
 }

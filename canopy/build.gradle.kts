@@ -33,9 +33,11 @@ val sdkVersion: String =
 android {
     namespace = "com.canopyio"
 
-    // The newest API level the Android Gradle plugin supports, so the SDK can
-    // call every platform API an app might target.
-    compileSdk = 37
+    // The level an app must compile against to install the SDK: the published
+    // AAR records it as its minCompileSdk, and an app compiled against less
+    // fails its build. 36 is what AndroidX Browser needs, and the SDK calls
+    // nothing newer, so it asks for no more than its dependency does.
+    compileSdk = 36
 
     defaultConfig {
         // Android 7.0, the lowest level Flutter and React Native support, so
