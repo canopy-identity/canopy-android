@@ -15,19 +15,19 @@ Add it from Maven Central at an exact version. In your app module's `build.gradl
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.2.0")
+    implementation("com.canopy-io:canopy-android:0.2.1")
 }
 ```
 
-Android 7.0 (API level 24) or later, an app compiled against API level 37 or later, and Kotlin 2.3 or later in the app that installs it. Installing it adds two libraries to your app, with what they depend on: `kotlinx-coroutines`, since the client's calls are suspend functions, and AndroidX Browser, for the Custom Tab. [`canopy/runtime-dependencies.txt`](canopy/runtime-dependencies.txt) lists every module, with its version.
+Android 7.0 (API level 24) or later, an app compiled against API level 36 or later, and Kotlin 2.3 or later in the app that installs it. Installing it adds two libraries to your app, with what they depend on: `kotlinx-coroutines`, since the client's calls are suspend functions, and AndroidX Browser, for the Custom Tab. [`canopy/runtime-dependencies.txt`](canopy/runtime-dependencies.txt) lists every module, with its version.
 
 ### Build settings
 
-In the same file, compile against API level 37 (it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
+In the same file, compile against API level 36 or later (it changes neither your `minSdk` nor your `targetSdk`), and name the scheme of your redirect address in the `canopyRedirectScheme` manifest placeholder:
 
 ```kotlin
 android {
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         // The scheme of the redirect address you register: com.example.app
@@ -221,7 +221,7 @@ A failure is a `CanopyError`, carrying the same error codes as Canopy's other SD
 ./gradlew test
 ```
 
-The build needs a JDK 17 or later and the Android SDK with the Android 37 platform installed. [CONTRIBUTING.md](CONTRIBUTING.md) has the full set of checks, regenerating the generated files, and releasing.
+The build needs a JDK 17 or later and the Android SDK with the Android 36 platform installed. [CONTRIBUTING.md](CONTRIBUTING.md) has the full set of checks, regenerating the generated files, and releasing.
 
 **How it stays in step with the API.** The types the SDK reads from and sends to Canopy are generated from the same [OpenAPI documents](https://canopy-io.com/openapi) that render Canopy's API reference, and CI fails when the committed types no longer match them. The session conformance cases Canopy publishes are committed beside the tests the same way, and the tests replay each one through `CanopyClient`.
 

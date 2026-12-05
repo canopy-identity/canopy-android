@@ -122,7 +122,7 @@ private suspend fun Session.readAllOrganizations(): List<Organization> {
 
         list += items.map { it.toOrganization() }
 
-        if (page >= (pagination?.pageCount ?: 1.0)) {
+        if (page >= (pagination?.pageCount ?: 1)) {
             return list
         }
 

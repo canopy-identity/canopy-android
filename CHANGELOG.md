@@ -9,6 +9,16 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-05
+
+### Changed
+
+- An app compiled against API level 36 can install the SDK. 0.2.0 was built
+  against API level 37 and recorded that as the level an app must compile
+  against, so an app on 36 failed its build. The SDK is now built against 36,
+  the level AndroidX Browser needs. Nothing you write changes, and an app
+  already compiling against 37 builds as before.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

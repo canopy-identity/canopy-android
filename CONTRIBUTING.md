@@ -16,7 +16,7 @@ pull request goes red on the first run.
 
 The build needs a JDK 17 or later (`JAVA_HOME`; the one bundled with Android
 Studio works) and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in a
-`local.properties` file, which git ignores) with the Android 37 platform
+`local.properties` file, which git ignores) with the Android 36 platform
 installed. Gradle itself comes from the committed wrapper.
 
 `./gradlew spotlessApply` fixes what `spotlessCheck` reports. The formatter is

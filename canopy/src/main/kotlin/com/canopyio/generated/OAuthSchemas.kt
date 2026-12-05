@@ -352,7 +352,7 @@ internal data class OAuthTokenResponse(
     val idToken: String?,
     val tokenType: String,
     /** Access token lifetime in seconds */
-    val expiresIn: Double,
+    val expiresIn: Int,
     /**
      * Refresh token. Rotates on every use: the one presented stops working. Not issued on the
      * `client_credentials` grant or a token exchange.
@@ -416,7 +416,7 @@ internal data class OAuthTokenResponse(
                         "OAuthTokenResponseDto.token_type",
                     ),
                 expiresIn =
-                    readDouble(
+                    readInt(
                         json.requiredValue("expires_in", "OAuthTokenResponseDto.expires_in"),
                         "OAuthTokenResponseDto.expires_in",
                     ),
@@ -498,12 +498,18 @@ private fun readString(value: Any, location: String): String {
     return value
 }
 
-private fun readDouble(value: Any, location: String): Double {
+private fun readInt(value: Any, location: String): Int {
     if (value !is Number) {
         throw JSONException("$location is not a number")
     }
 
-    return value.toDouble()
+    val number = value.toDouble()
+
+    if (number % 1.0 != 0.0 || number < Int.MIN_VALUE || number > Int.MAX_VALUE) {
+        throw JSONException("$location is not an integer")
+    }
+
+    return value.toInt()
 }
 
 private fun readBoolean(value: Any, location: String): Boolean {
