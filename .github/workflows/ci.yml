@@ -23,7 +23,7 @@ jobs:
     name: Format, build, test, lint, generated files, dependencies, publication
     # Pinned rather than ubuntu-latest, so a new image never changes the
     # toolchain under a pull request. The image carries the Android SDK with
-    # the platform (android-37.0) and build tools (36.0.0) the build uses.
+    # the platform (android-36) and build tools (36.0.0) the build uses.
     runs-on: ubuntu-26.04
     # A clean run takes a few minutes. A hung runner otherwise holds the job
     # for GitHub's default of six hours.
