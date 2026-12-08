@@ -1,7 +1,10 @@
 // Generates the files this repository keeps in step with what Canopy
-// publishes: Kotlin types for the OpenAPI schemas listed in tools/sources.json,
-// written into canopy/src/main/kotlin/com/canopyio/generated/, and the session
-// conformance cases, written into canopy/src/test/resources/.
+// publishes: Kotlin types for the OpenAPI schemas listed in tools/sources.json
+// and those they refer to, written into
+// canopy/src/main/kotlin/com/canopyio/generated/ (the internal types in package
+// com.canopyio.generated, and the public ones, in a file of their own, in
+// package com.canopyio), and the conformance cases, written into
+// canopy/src/test/resources/.
 //
 // Each is read from the URL Canopy publishes it at rather than vendored,
 // because this repository is separate from the API's. A copy made by hand or
@@ -42,6 +45,18 @@ data class Artifact(
     val canonicalSource: String,
     /** The schemas to generate, or null for a conformance file copied as it is. */
     val schemas: List<String>?,
+    /**
+     * The Kotlin name of each schema emitted as a public type, by schema, with the prefix rules
+     * [KotlinEmitter] describes. Every schema these refer to is public too.
+     */
+    val publicNames: Map<String, String> = emptyMap(),
+    /**
+     * The file the public types are written to, in package [KotlinEmitter.PUBLIC_PACKAGE]; set
+     * exactly when [publicNames] is not empty.
+     */
+    val publicOutput: File? = null,
+    /** [publicOutput], repository-relative, for messages. */
+    val publicName: String? = null,
     /** What to do when the file is stale, beyond regenerating. */
     val staleAdvice: String,
 )
@@ -72,9 +87,11 @@ fun main(args: Array<String>) {
 /** Generates or checks every artifact, and returns the exit status. */
 fun run(artifacts: List<Artifact>, checkOnly: Boolean): Int {
     var failed = false
+    // The generated files of each package, so a name two of them declare is caught here.
+    val declaredBy = HashMap<String, String>()
 
     for (artifact in artifacts) {
-        val generated =
+        val produced =
             try {
                 produce(artifact)
             } catch (error: UnreachableException) {
@@ -110,48 +127,157 @@ fun run(artifacts: List<Artifact>, checkOnly: Boolean): Int {
                 continue
             }
 
-        if (!checkOnly) {
-            try {
-                artifact.output.parentFile.mkdirs()
-                artifact.output.writeText(generated)
-            } catch (error: IOException) {
-                printError("✗ generate: could not write ${artifact.name}\n  ${error.message}")
+        val clash = clash(artifact, produced, declaredBy)
 
-                return 1
+        if (clash != null) {
+            printError("✗ generate: $clash")
+
+            return 1
+        }
+
+        val outputs = buildList {
+            add(Triple(artifact.name, artifact.output, produced.content))
+
+            if (artifact.publicOutput != null && produced.publicContent != null) {
+                add(
+                    Triple(
+                        artifact.publicName ?: artifact.publicOutput.path,
+                        artifact.publicOutput,
+                        produced.publicContent,
+                    )
+                )
+            }
+        }
+
+        for ((name, output, content) in outputs) {
+            if (!checkOnly) {
+                try {
+                    output.parentFile.mkdirs()
+                    output.writeText(content)
+                } catch (error: IOException) {
+                    printError("✗ generate: could not write $name\n  ${error.message}")
+
+                    return 1
+                }
+
+                val lines = content.count { it == '\n' }
+
+                printOutput("✓ generated $name ($lines lines) from ${artifact.source}")
+
+                continue
             }
 
-            val lines = generated.count { it == '\n' }
+            if (!output.isFile) {
+                printError("✗ generate --check: $name is missing. Run `./gradlew :tools:generate`.")
+                failed = true
 
-            printOutput("✓ generated ${artifact.name} ($lines lines) from ${artifact.source}")
+                continue
+            }
 
-            continue
+            if (output.readText() != content) {
+                printError(
+                    "✗ generate --check: $name is stale: what Canopy publishes no longer " +
+                        "matches the committed file.\n\n" +
+                        "  Run `./gradlew :tools:generate` and commit the result. " +
+                        artifact.staleAdvice
+                )
+                failed = true
+
+                continue
+            }
+
+            printOutput("✓ generate --check: committed $name matches ${artifact.source}")
         }
-
-        if (!artifact.output.isFile) {
-            printError(
-                "✗ generate --check: ${artifact.name} is missing. Run `./gradlew :tools:generate`."
-            )
-            failed = true
-
-            continue
-        }
-
-        if (artifact.output.readText() != generated) {
-            printError(
-                "✗ generate --check: ${artifact.name} is stale: what Canopy publishes no longer " +
-                    "matches the committed file.\n\n" +
-                    "  Run `./gradlew :tools:generate` and commit the result. " +
-                    artifact.staleAdvice
-            )
-            failed = true
-
-            continue
-        }
-
-        printOutput("✓ generate --check: committed ${artifact.name} matches ${artifact.source}")
     }
 
     return if (failed) 1 else 0
+}
+
+/**
+ * Why the types [produced] declares cannot compile beside what is declared already, or `null`. The
+ * internal types share one package with every other generated file's; the public ones share
+ * [KotlinEmitter.PUBLIC_PACKAGE] with the SDK's hand-written types as well, which are read from the
+ * source tree the public file sits in.
+ */
+fun clash(artifact: Artifact, produced: Produced, declaredBy: HashMap<String, String>): String? {
+    val publicFile = artifact.publicName ?: artifact.publicOutput?.path
+    val declared =
+        produced.typeNames
+            .filter { it !in produced.publicTypeNames }
+            .map {
+                "${KotlinEmitter.PACKAGE}.$it" to artifact.name
+            } +
+            produced.publicTypeNames.map {
+                "${KotlinEmitter.PUBLIC_PACKAGE}.$it" to (publicFile ?: artifact.name)
+            }
+
+    if (produced.publicTypeNames.isNotEmpty() && artifact.publicOutput != null) {
+        val handWritten = handWrittenTypes(artifact.publicOutput)
+
+        for (name in produced.publicTypeNames) {
+            val file = handWritten[name]
+
+            if (file != null) {
+                return "$publicFile would declare $name in ${KotlinEmitter.PUBLIC_PACKAGE}, " +
+                    "which $file declares by hand; give the schema another name in the public " +
+                    "map of tools/sources.json"
+            }
+        }
+    }
+
+    for ((qualified, file) in declared) {
+        val other = declaredBy[qualified]
+
+        if (other != null) {
+            return "$file and $other both declare $qualified; give one a name in the public " +
+                "map of tools/sources.json"
+        }
+
+        declaredBy[qualified] = file
+    }
+
+    return null
+}
+
+/**
+ * The top-level types the Kotlin sources beside [publicOutput] declare by hand in
+ * [KotlinEmitter.PUBLIC_PACKAGE], by name, each with the file that declares it. The sources are the
+ * tree [publicOutput]'s directory belongs to (the directory of [KotlinEmitter.PACKAGE] under its
+ * source root), less that directory, which holds only generated files.
+ */
+fun handWrittenTypes(publicOutput: File): Map<String, String> {
+    val generated = publicOutput.absoluteFile.parentFile
+    var root: File = generated
+
+    repeat(KotlinEmitter.PACKAGE.split('.').size) {
+        root = root.parentFile ?: return emptyMap()
+    }
+
+    val declaration =
+        Regex(
+            "^(?:@\\w+\\s+)*(?:(?:public|internal|private|sealed|data|enum|value|abstract|" +
+                "open|annotation|fun)\\s+)*(?:class|interface|object|typealias)\\s+(\\w+)"
+        )
+    val found = sortedMapOf<String, String>()
+
+    root
+        .walkTopDown()
+        .filter { it.isFile && it.extension == "kt" && it.parentFile != generated }
+        .forEach { file ->
+            val lines = file.readLines()
+
+            if (lines.none { it.trim() == "package ${KotlinEmitter.PUBLIC_PACKAGE}" }) {
+                return@forEach
+            }
+
+            for (line in lines) {
+                val name = declaration.find(line)?.groupValues?.get(1) ?: continue
+
+                found.putIfAbsent(name, file.relativeTo(root).path)
+            }
+        }
+
+    return found
 }
 
 /** A result, on standard output, flushed so it stays in order with errors in one log. */
@@ -181,6 +307,9 @@ fun loadArtifacts(root: File, environment: Map<String, String>): List<Artifact> 
                 source = environment[field(entry, "override")] ?: url,
                 canonicalSource = url,
                 schemas = schemaNames(entry),
+                publicNames = publicNames(entry),
+                publicOutput = optionalField(entry, "public_output")?.let { File(root, it) },
+                publicName = optionalField(entry, "public_output"),
                 staleAdvice =
                     "If the API changed in a way that breaks callers, say so in CHANGELOG.md.",
             )
@@ -197,21 +326,24 @@ fun loadArtifacts(root: File, environment: Map<String, String>): List<Artifact> 
                 canonicalSource = url,
                 schemas = null,
                 staleAdvice =
-                    "Canopy changed what a session client must do: run the suite, and make the " +
-                        "SDK answer the new cases before releasing.",
+                    "Canopy changed what a client must do: run the suite, and make the SDK " +
+                        "answer the new cases before releasing.",
             )
     }
 
-    val names = artifacts.map { it.name }
+    for (artifact in artifacts) {
+        if (artifact.publicNames.isEmpty() != (artifact.publicOutput == null)) {
+            throw ConfigurationException(
+                "${artifact.name}: an entry gives \"public\" and \"public_output\" together, " +
+                    "or neither"
+            )
+        }
+    }
+
+    val names = artifacts.flatMap { listOfNotNull(it.name, it.publicName) }
 
     if (names.toSet().size != names.size) {
         throw ConfigurationException("two entries write the same file")
-    }
-
-    val typeNames = artifacts.flatMap { it.schemas.orEmpty() }.map(KotlinEmitter::typeName)
-
-    if (typeNames.toSet().size != typeNames.size) {
-        throw ConfigurationException("two listed schemas make the same Kotlin type name")
     }
 
     return artifacts
@@ -228,6 +360,13 @@ private fun field(entry: Json, key: String): String {
         ?: throw ConfigurationException("an entry has no string \"$key\"")
 }
 
+private fun optionalField(entry: Json, key: String): String? {
+    val value = entry[key] ?: return null
+
+    return (value as? Json.Text)?.value
+        ?: throw ConfigurationException("an entry's \"$key\" is not a string")
+}
+
 private fun schemaNames(entry: Json): List<String> {
     val value = entry["schemas"] as? Json.Array ?: throw ConfigurationException("no \"schemas\"")
 
@@ -236,8 +375,33 @@ private fun schemaNames(entry: Json): List<String> {
     }
 }
 
+/**
+ * What [produce] made: the file's content, the public types' file's content when there is one, and
+ * the Kotlin type names they declare, all of them and the public ones.
+ */
+class Produced(
+    val content: String,
+    val typeNames: List<String>,
+    val publicContent: String? = null,
+    val publicTypeNames: List<String> = emptyList(),
+)
+
+private fun publicNames(entry: Json): Map<String, String> {
+    val value = entry["public"] ?: return emptyMap()
+
+    if (value !is Json.Object) {
+        throw ConfigurationException("\"public\" is not an object")
+    }
+
+    return value.members.associate { (key, name) ->
+        key to
+            ((name as? Json.Text)?.value
+                ?: throw ConfigurationException("a public name is not a string"))
+    }
+}
+
 /** The content of an artifact's file, generated from its source. */
-fun produce(artifact: Artifact): String {
+fun produce(artifact: Artifact): Produced {
     val bytes = read(artifact.source)
     val document =
         try {
@@ -249,10 +413,18 @@ fun produce(artifact: Artifact): String {
     if (artifact.schemas == null) {
         // Re-serialized, so the committed bytes depend on the content alone and
         // not on how the source happened to be formatted.
-        return document.formatted()
+        return Produced(document.formatted(), emptyList())
     }
 
-    return KotlinEmitter(document, artifact.schemas).emit(kotlinHeader(artifact.canonicalSource))
+    val emitter = KotlinEmitter(document, artifact.schemas, artifact.publicNames)
+    val header = kotlinHeader(artifact.canonicalSource)
+
+    return Produced(
+        emitter.emit(header),
+        emitter.typeNames,
+        emitter.emitPublic(header),
+        emitter.publicTypeNames,
+    )
 }
 
 /**
@@ -265,8 +437,8 @@ fun kotlinHeader(source: String): String =
     |// GENERATED FILE: do not edit.
     |//
     |// Produced by `./gradlew :tools:generate` from Canopy's published OpenAPI document, for the
-    |// schemas listed in tools/sources.json. Edit the API, not this file:
-    |// `./gradlew :tools:generate --args=--check` fails when it is stale, so a hand edit is
+    |// schemas listed in tools/sources.json and every schema they refer to. Edit the API, not this
+    |// file: `./gradlew :tools:generate --args=--check` fails when it is stale, so a hand edit is
     |// reverted by the next run.
     |//
     |// Source: $source

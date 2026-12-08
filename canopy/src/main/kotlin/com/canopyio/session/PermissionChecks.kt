@@ -10,14 +10,12 @@ import com.canopyio.generated.IdentityPermissionEvaluate
 import com.canopyio.support.Addresses
 import com.canopyio.support.HttpReading
 import com.canopyio.support.HttpRequest
-import com.canopyio.support.Json
-import com.canopyio.support.stringList
+import com.canopyio.support.ItemsEnvelope
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -274,11 +272,7 @@ private suspend fun Session.evaluate(
     try {
         val decisions =
             apiRequest(EVALUATE_PATH, token, "POST", body.toJson().toString()) { json ->
-                val items = json.getJSONArray("items")
-
-                List(items.length()) {
-                    IdentityPermissionDecision.fromJson(items.getJSONObject(it))
-                }
+                ItemsEnvelope.fromJson(json) { IdentityPermissionDecision.fromJson(it) }.items
             }
 
         chunk.forEachIndexed { index, queued ->
@@ -346,10 +340,7 @@ private fun Session.failAll(
 private suspend fun Session.readPermissionList(): List<String> {
     val token = accessToken() ?: return emptyList()
 
-    return apiRequest(LIST_PATH, token, "GET", null) { json ->
-        Json.normalize(json.get("items")).stringList()
-            ?: throw JSONException("items is not a list of strings")
-    }
+    return apiRequest(LIST_PATH, token, "GET", null) { json -> ItemsEnvelope.strings(json).items }
 }
 
 /**

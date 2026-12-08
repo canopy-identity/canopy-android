@@ -34,10 +34,13 @@ Every module an app inherits by installing the SDK (the release variant's
 runtime classpath, transitive dependencies included) must be listed, with its
 version, in `canopy/runtime-dependencies.txt`, and
 `./gradlew :canopy:checkRuntimeDependencies` fails when the two differ in
-either direction. The SDK declares two dependencies of its own:
+either direction. The SDK declares four dependencies of its own:
 `kotlinx-coroutines`, because the client's calls are suspend functions and its
-change notifications a `Flow`, and AndroidX Browser, for the Custom Tab. The
-rest of the list is what those two and Kotlin require.
+change notifications a `Flow`; AndroidX Browser, for the Custom Tab; and
+AndroidX Credential Manager with its Google Play services artifact, for the
+passkey and security key prompts, which the Play services artifact runs below
+Android 14, where the platform has no Credential Manager. The rest of the list
+is what those four and Kotlin require.
 
 Anything the SDK depends on is resolved into every app that installs it, so a
 dependency is added on purpose, with the allowlist changed in the same pull
@@ -56,10 +59,21 @@ Feature pull requests go into `development`. A release is a pull request from
 Two kinds of file are generated from what Canopy publishes, and never edited by
 hand:
 
-- `canopy/src/main/kotlin/com/canopyio/generated/*.kt`: internal Kotlin data
-  classes for the OpenAPI schemas listed in `tools/sources.json`, one file per
-  OpenAPI document, each with a `fromJson` and a `toJson` over `org.json`, which
-  Android ships, so they add no dependency. A string `enum` in a schema becomes
+- `canopy/src/main/kotlin/com/canopyio/generated/*.kt`: Kotlin data classes
+  for the OpenAPI schemas listed in `tools/sources.json`, one file per OpenAPI
+  document, each with a `fromJson` and a `toJson` over `org.json`, which
+  Android ships, so they add no dependency. A class is internal unless its
+  source's `public` map names its schema, or a public schema refers to it: a
+  public class takes the name the map gives it (a key ending in `*` renames
+  every public schema starting with it), with public properties and KDoc, but
+  an internal constructor, `fromJson` and `toJson`, so only the SDK makes and
+  reads one. Internal classes are declared in package
+  `com.canopyio.generated`; public ones in package `com.canopyio`, beside the
+  hand-written types, in a second file the source names as `public_output`
+  (`PortalPublicSchemas.kt`), which stays in the `generated` directory. The
+  generator stops when a public name would hold `Dto`, when two schemas would
+  share a name, and when a public name is one a hand-written file in
+  `com.canopyio` already declares. A string `enum` in a schema becomes
   an inline value class over `String` with one constant per value the document
   names, never a Kotlin `enum class`: an enum class cannot hold a value it does
   not list, so a value the API adds would break reading in apps already
@@ -69,6 +83,14 @@ hand:
   do. `SessionConformanceReplayTest` replays each case through the real
   `CanopyClient`, and reports a case that needs a browser page
   (`page_redirect`, `silent_resume`) as skipped.
+- `canopy/src/test/resources/direct-conformance.json`: the Direct API
+  conformance cases, what a client signing a person in from its own form must
+  send and keep. `DirectConformanceReplayTest` replays each case through the
+  real `CanopyDirectClient`, which declares the capabilities
+  `body_refresh_token`, `native_form` and `passkey`, and reports a case that
+  needs a capability it lacks (`cookie_session`, `web_form`) as skipped,
+  naming it. A passkey case scripts the system prompt's answer, so the replay
+  never reaches Credential Manager.
 
 ```bash
 ./gradlew :tools:generate                  # write them
@@ -92,11 +114,12 @@ missing precondition, not a sign that the API changed.
 Each source is read from its published URL by default. Point one elsewhere,
 at a URL or a file path, with its override:
 
-| Source                        | Override                         |
-| ----------------------------- | -------------------------------- |
-| The OAuth OpenAPI document    | `CANOPY_OAUTH_SPEC_URL`          |
-| The portal OpenAPI document   | `CANOPY_PORTAL_SPEC_URL`         |
-| The session conformance cases | `CANOPY_SESSION_CONFORMANCE_URL` |
+| Source                           | Override                         |
+| -------------------------------- | -------------------------------- |
+| The OAuth OpenAPI document       | `CANOPY_OAUTH_SPEC_URL`          |
+| The portal OpenAPI document      | `CANOPY_PORTAL_SPEC_URL`         |
+| The session conformance cases    | `CANOPY_SESSION_CONFORMANCE_URL` |
+| The Direct API conformance cases | `CANOPY_DIRECT_CONFORMANCE_URL`  |
 
 ```bash
 CANOPY_PORTAL_SPEC_URL="$HOME/Development/canopy/apps/canopy-api/spec/openapi.portal.json" \

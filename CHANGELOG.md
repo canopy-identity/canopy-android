@@ -9,6 +9,63 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+### Added
+
+- `CanopyDirectClient`: signs a person in from a form your app draws itself,
+  through Canopy's Direct API, with an Environment's publishable key marked
+  native. It covers signing in with a password, an emailed code or an SSO
+  recovery code, signing up with the Environment's own fields, second factors
+  (answering a challenge, enrolling an authenticator app, remembering the
+  device), profile completion, switching organization, email verification,
+  password reset, invitations, single sign-on and social sign-in in a Custom
+  Tab, and the signed-in person's own account: profile, password, address,
+  sessions, second factors, recovery codes, trusted devices, step-up proofs and
+  linked social accounts. Each sign-in call answers a `SignInStep`, and
+  `start()`, the single sign-on and the link calls a `DirectSignInResult`.
+- Passkeys and security keys in `CanopyDirectClient`, through AndroidX
+  Credential Manager: `signInWithPasskey()`, `verifyMfaWebAuthn()` to answer a
+  second factor, `enrollWebAuthn()` to enroll a key during sign-in, and, for the
+  signed-in person, `addSecurityKey()`, `addSignInPasskey()` and
+  `stepUpWithPasskey()`. One prompt serves a passkey and a security key. A
+  prompt closed or answered by no key throws `passkey_cancelled`, and a device
+  that cannot run it `passkey_failed`.
+- The refresh token is kept encrypted under an Android Keystore key, as
+  `CanopyClient` keeps its session, and `start()` trades it for a new access
+  token at launch. Refreshing, ending and signing out behave as they do in
+  `CanopyClient`, and the permission and organization calls are the same.
+- `solveCaptcha()` answers the Environment's CAPTCHA on the device, for the
+  calls that take a `captchaToken`.
+- `getConfig()`, `getText()` and `getTheme()` read the Environment's sign-in
+  methods, the form's wording in each language and its look as values, for
+  drawing the form with your own views. The wording and the look are held with
+  their `ETag` and asked for again with it.
+- The types those calls return (`DirectAuthConfig`, `DirectIdentity`,
+  `AccountProfile` and the rest) are public, in `com.canopyio`, and
+  generated from the same OpenAPI document as the API reference.
+- `SignupAnswer` answers one of the Environment's own sign-up fields, and
+  `CanopyError.signupFieldProblems` names each field a sign-up, profile
+  completion or invitation refused.
+- `RefusalDetails`: what a refusal names beyond its code, today the sign-up
+  fields it refused.
+
+### Changed
+
+- The SDK depends on `androidx.credentials:credentials` and
+  `androidx.credentials:credentials-play-services-auth` 1.6.0, for the passkey
+  prompts. They add the modules listed in `canopy/runtime-dependencies.txt` and
+  raise `androidx.core` and `androidx.core:core-ktx` to 1.15.0 and
+  `androidx.tracing` to 1.2.0.
+- `CanopyError.Refused` gained a fifth value, `details`, holding the refusal's
+  `RefusalDetails` or `null`. Code that constructs a `Refused`, such as a
+  test's stand-in, passes it as a fifth argument (`null` when there is
+  nothing more to say). Code that reads its properties changes nothing.
+- `SessionSnapshot` gained a third value, `identity`, between `claims` and
+  `error`: the signed-in person, as `CanopyDirectClient` knows them, and always
+  `null` in `CanopyClient`'s snapshots. Code that constructs a
+  `SessionSnapshot`, such as a test's stand-in, passes it, and code that
+  destructures one adds a name for it; reading its properties by name changes
+  nothing.
+
 ## [0.2.1] - 2026-12-05
 
 ### Changed

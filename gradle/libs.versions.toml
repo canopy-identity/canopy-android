@@ -23,6 +23,11 @@ androidxBrowser = "1.10.0"
 # the newest stable release; it declares Kotlin stdlib 2.2.20, below the 2.3.21
 # the SDK pins, so it does not raise the stdlib an app resolves.
 coroutines = "1.11.0"
+# AndroidX Credential Manager, for the passkey and security key prompts of the
+# Direct API client. 1.6.0 is the newest stable release and supports API level
+# 23. Its Play services artifact runs the prompts below Android 14, where the
+# platform has no Credential Manager of its own; keep the two on one version.
+credentials = "1.6.0"
 junit = "4.13.2"
 # Android ships org.json; the JVM that runs the unit tests does not, and the
 # android.jar the tests compile against has only stubs of it. Tests only.
@@ -30,6 +35,8 @@ orgJson = "20260814"
 
 [libraries]
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }

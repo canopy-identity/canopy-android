@@ -2,12 +2,16 @@ package com.canopyio.session
 
 import com.canopyio.AccessTokenClaims
 import com.canopyio.CanopyError
+import com.canopyio.DirectIdentity
 import com.canopyio.IdTokenClaims
 import com.canopyio.Organization
 import com.canopyio.PermissionCheck
 import com.canopyio.SessionSnapshot
 import com.canopyio.TokenStore
 import com.canopyio.endsSession
+import com.canopyio.support.HttpReading
+import com.canopyio.support.HttpRequest
+import com.canopyio.support.HttpResponse
 import com.canopyio.support.HttpTransport
 import com.canopyio.support.Jwt
 import com.canopyio.support.SessionClock
@@ -32,6 +36,11 @@ internal data class StoredSession(
     val idToken: String?,
     /** When the access token expires, in milliseconds since the epoch. */
     val expiresAt: Long,
+    /**
+     * The signed-in person, as the Direct API names them. Held in memory only: a Direct API session
+     * stores its refresh token alone ([SessionPersistence.REFRESH_TOKEN]).
+     */
+    val identity: DirectIdentity? = null,
 ) {
     fun encode(): ByteArray {
         val json = JSONObject()
@@ -74,6 +83,27 @@ internal data class StoredSession(
     }
 }
 
+/**
+ * What a Direct API session keeps between launches: the refresh token alone. The access token and
+ * the identity are held in memory, and are had again by trading it.
+ */
+internal data class StoredRefreshToken(val refreshToken: String) {
+    fun encode(): ByteArray =
+        JSONObject().put("refresh_token", refreshToken).toString().toByteArray(Charsets.UTF_8)
+
+    companion object {
+        /** The refresh token `data` holds, or `null` when it is not one. */
+        fun decode(data: ByteArray): StoredRefreshToken? =
+            try {
+                (JSONObject(String(data, Charsets.UTF_8)).opt("refresh_token") as? String)?.let {
+                    StoredRefreshToken(it)
+                }
+            } catch (_: JSONException) {
+                null
+            }
+    }
+}
+
 /** What an endpoint issued: a sign-in's tokens, or a refresh's. */
 internal data class IssuedTokens(
     val accessToken: String,
@@ -81,6 +111,30 @@ internal data class IssuedTokens(
     val idToken: String?,
     /** The access token's lifetime in seconds. */
     val expiresIn: Double,
+    /** The signed-in person, as the Direct API names them. A Hosted Login answer names none. */
+    val identity: DirectIdentity? = null,
+)
+
+/** What a session keeps in its store between launches. */
+internal enum class SessionPersistence {
+    /** Every token, so the session is signed in as soon as the store is read (Hosted Login). */
+    TOKENS,
+
+    /**
+     * The refresh token alone, so the session is signed in again only by trading it (the Direct
+     * API, whose `start` refreshes once).
+     */
+    REFRESH_TOKEN,
+}
+
+/**
+ * A step-up proof: what the API issued when the person proved themselves again, sent on the routes
+ * that ask for it until it expires. Held in memory only.
+ */
+internal class StepUpToken(
+    val token: String,
+    /** When it expires, in milliseconds since the epoch. */
+    val expiresAt: Long,
 )
 
 /** Why a refresh failed, as the session must act on it. */
@@ -125,6 +179,7 @@ internal class Session(
     val apiOrigin: String,
     private val store: TokenStore,
     private val refresher: SessionRefresher,
+    private val persistence: SessionPersistence,
     val transport: HttpTransport,
     val clock: SessionClock,
     val dispatcher: CoroutineDispatcher,
@@ -136,6 +191,18 @@ internal class Session(
     private val onSessionEnd: ((CanopyError) -> Unit)?,
 ) {
     private var held: Held? = null
+
+    /**
+     * A refresh token read from the store and not yet traded ([SessionPersistence.REFRESH_TOKEN]).
+     */
+    private var storedRefreshToken: String? = null
+
+    /**
+     * Bumped each time the session ends, however it ends, so a sign-in answered after the session
+     * it was asked in ended is not kept.
+     */
+    private var endingCount = 0
+    private var stepUp: StepUpToken? = null
 
     /** Whether the store has been read, or a sign-in or sign-out made memory the authority. */
     private var restored = false
@@ -161,7 +228,8 @@ internal class Session(
     var callsReceived: Int = 0
         private set
 
-    var snapshot: SessionSnapshot = SessionSnapshot(SessionSnapshot.Status.LOADING, null, null)
+    var snapshot: SessionSnapshot =
+        SessionSnapshot(SessionSnapshot.Status.LOADING, null, null, null)
         private set
 
     val permissions: PermissionChecks = PermissionChecks()
@@ -197,6 +265,22 @@ internal class Session(
     val accessClaims: AccessTokenClaims?
         get() = held?.accessClaims
 
+    /** The signed-in person, for a Direct API session. */
+    val identity: DirectIdentity?
+        get() = held?.tokens?.identity
+
+    /** The refresh token in the store, whether or not a session is held (the Direct API). */
+    val refreshTokenStored: String?
+        get() = held?.tokens?.refreshToken ?: storedRefreshToken
+
+    /** Which session is held: it changes whenever one is opened or ends, and not on a refresh. */
+    val mark: Int
+        get() = epoch
+
+    /** How many times a session has ended, for [open]. */
+    val endings: Int
+        get() = endingCount
+
     /** The tokens held now, for signing out. */
     val tokens: StoredSession?
         get() = held?.tokens
@@ -219,6 +303,23 @@ internal class Session(
         val data = store.read()
 
         restored = true
+
+        if (persistence == SessionPersistence.REFRESH_TOKEN) {
+            val stored = data?.let { StoredRefreshToken.decode(it) }
+
+            if (stored != null) {
+                // Nothing is held until resume() trades it: the status stays loading until then.
+                storedRefreshToken = stored.refreshToken
+            } else {
+                if (data != null) {
+                    bestEffort { store.delete() }
+                }
+
+                setSnapshot(SessionSnapshot.Status.SIGNED_OUT, null)
+            }
+
+            return
+        }
 
         val tokens = data?.let { StoredSession.decode(it) }
 
@@ -259,6 +360,61 @@ internal class Session(
     }
 
     /**
+     * A Direct API sign-in finished: its tokens replace whatever session was held. Throws
+     * `session_changed`, keeping nothing, when a session ended since [endings] was read before the
+     * request: an answer that arrives after a sign-out, or after every session was ended, is not
+     * kept.
+     */
+    fun open(issued: IssuedTokens, expectedEndings: Int) {
+        if (endingCount != expectedEndings) {
+            throw CanopyError.sessionChanged()
+        }
+
+        restored = true
+        epoch += 1
+        stepUp = null
+        keep(issued, null)
+    }
+
+    /**
+     * Restore a Direct API session when the app starts: return the person held, or trade the stored
+     * refresh token once. `null` when nobody is signed in: nothing stored, or the API refused the
+     * token, which ends nothing, as no session was open. A refresh that could not finish throws and
+     * settles nothing.
+     */
+    suspend fun resume(): DirectIdentity? {
+        val current = held
+
+        if (current != null) {
+            return current.tokens.identity
+        }
+
+        if (storedRefreshToken == null) {
+            setSnapshot(SessionSnapshot.Status.SIGNED_OUT, null)
+
+            return null
+        }
+
+        try {
+            refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: CanopyError) {
+            // A sign-in or sign-out settled the session while the refresh was answered: what it
+            // settled on stands, read below.
+            if (error.code != SESSION_CHANGED) {
+                if (error.endsSession) {
+                    return null
+                }
+
+                throw error
+            }
+        }
+
+        return held?.tokens?.identity
+    }
+
+    /**
      * A sign-in failed: the session, if any, stands, and the snapshot says why. Until the store has
      * been read there is no knowing whether a session stands, so the status stays loading.
      */
@@ -284,6 +440,117 @@ internal class Session(
         ended(null)
 
         return tokens
+    }
+
+    /**
+     * The person signed out of a Direct API session: forget it, and return its access token and the
+     * refresh token in the store, in the same step.
+     */
+    fun signOutDirect(): Pair<String?, String?> {
+        val accessToken = held?.tokens?.accessToken
+        val refreshToken = refreshTokenStored
+
+        signOutCount += 1
+        ended(null)
+
+        return accessToken to refreshToken
+    }
+
+    /**
+     * Every session of the person was ended, this one with them, or the API said this one is over:
+     * end it and report it once.
+     */
+    fun endOnItsOwn(error: CanopyError) {
+        endedOnItsOwn(error)
+    }
+
+    // Step-up
+
+    /** Hold a step-up proof, when the session it was asked in is still the one held. */
+    fun holdStepUp(proof: StepUpToken, expectedMark: Int) {
+        if (held == null || epoch != expectedMark) {
+            throw CanopyError.sessionChanged()
+        }
+
+        stepUp = proof
+    }
+
+    /** Whether a step-up proof stands now; one past its expiry is dropped. */
+    val holdsStepUp: Boolean
+        get() = currentStepUp() != null
+
+    fun clearStepUp() {
+        stepUp = null
+    }
+
+    private fun currentStepUp(): String? {
+        val proof = stepUp
+
+        if (proof != null && clock.now() < proof.expiresAt) {
+            return proof.token
+        }
+
+        stepUp = null
+
+        return null
+    }
+
+    // Calls to the person's own routes
+
+    /** [authorizedSend], as a call from the app. */
+    suspend fun callAuthorized(request: HttpRequest, stepUp: Boolean): HttpResponse = confined {
+        receiveCall()
+        authorizedSend(request, stepUp)
+    }
+
+    /**
+     * Keep the held person in step with a profile the API answered: the name after a rename, the
+     * address after an email change.
+     */
+    fun follow(identity: DirectIdentity) {
+        val current = held ?: return
+
+        if (current.tokens.identity?.id != identity.id || current.tokens.identity == identity) {
+            return
+        }
+
+        held = Held(current.tokens.copy(identity = identity))
+        setSnapshot(SessionSnapshot.Status.SIGNED_IN, snapshot.error)
+    }
+
+    /**
+     * One call to the signed-in person's own routes: the access token as the bearer (refreshed
+     * first when it is within the leeway of expiring), and the step-up proof while one stands when
+     * `stepUp` says the route reads it. A refusal saying the session is over ends the session here
+     * too, once. Throws `login_required`, sending nothing, when nobody is signed in.
+     */
+    suspend fun authorizedSend(request: HttpRequest, stepUp: Boolean): HttpResponse {
+        val token = accessToken() ?: throw CanopyError.notSignedIn()
+        val asked = epoch
+        val headers = LinkedHashMap(request.headers)
+
+        headers["Authorization"] = "Bearer $token"
+
+        val proof = if (stepUp) currentStepUp() else null
+
+        if (proof != null) {
+            headers[STEP_UP_HEADER] = proof
+        }
+
+        val signed = HttpRequest(request.method, request.url, headers, request.body)
+        val response = HttpReading.send(signed, transport)
+
+        if (!response.isSuccess) {
+            val error = HttpReading.apiRefusal(response, HttpReading.json(response, request.url))
+
+            if (error.code in SESSION_OVER_CODES && epoch == asked && held != null) {
+                endedOnItsOwn(error)
+            }
+
+            throw error
+        }
+
+        return response
     }
 
     // The access token
@@ -338,13 +605,21 @@ internal class Session(
     }
 
     private suspend fun performRefresh() {
-        val current = held ?: throw CanopyError.noRefreshToken()
-        val refreshToken = current.tokens.refreshToken
+        val current = held
+        val refreshToken: String
 
-        if (refreshToken == null) {
-            endedOnItsOwn(CanopyError.noRefreshToken())
+        if (current != null) {
+            val token = current.tokens.refreshToken
 
-            throw CanopyError.noRefreshToken()
+            if (token == null) {
+                endedOnItsOwn(CanopyError.noRefreshToken())
+
+                throw CanopyError.noRefreshToken()
+            }
+
+            refreshToken = token
+        } else {
+            refreshToken = storedRefreshToken ?: throw CanopyError.noRefreshToken()
         }
 
         val askedIn = epoch
@@ -357,13 +632,21 @@ internal class Session(
                 throw CanopyError.sessionChanged()
             }
 
-            when (failure) {
-                is RefreshFailure.Answered ->
-                    if (failure.error.endsSession) {
-                        endedOnItsOwn(failure.error)
-                    }
-                is RefreshFailure.Unusable -> endedOnItsOwn(failure.error)
-                is RefreshFailure.NotSent -> Unit
+            // With no session open (a stored refresh token not yet traded), a refusal forgets the
+            // token and reports nothing: no session ended.
+            val ends =
+                when (failure) {
+                    is RefreshFailure.Answered -> failure.error.endsSession
+                    is RefreshFailure.Unusable -> true
+                    is RefreshFailure.NotSent -> false
+                }
+
+            if (ends) {
+                if (current == null) {
+                    ended(null)
+                } else {
+                    endedOnItsOwn(failure.error)
+                }
             }
 
             throw failure.error
@@ -373,7 +656,7 @@ internal class Session(
             throw CanopyError.sessionChanged()
         }
 
-        keep(issued, current.tokens)
+        keep(issued, current?.tokens, refreshToken)
     }
 
     // Calls from the app. Each notes its arrival and does its work up to its first suspension
@@ -422,16 +705,23 @@ internal class Session(
 
     // Internals
 
-    private fun keep(issued: IssuedTokens, previous: StoredSession?) {
+    private fun keep(issued: IssuedTokens, previous: StoredSession?, stored: String? = null) {
         val tokens =
             StoredSession(
                 accessToken = issued.accessToken,
-                refreshToken = issued.refreshToken ?: previous?.refreshToken,
+                refreshToken = issued.refreshToken ?: previous?.refreshToken ?: stored,
                 idToken = issued.idToken ?: previous?.idToken,
                 expiresAt = clock.now() + (issued.expiresIn * 1000).toLong(),
+                identity = issued.identity ?: previous?.identity,
             )
 
+        // A proof earned as one person does not stand for another.
+        if (previous != null && previous.identity?.id != tokens.identity?.id) {
+            stepUp = null
+        }
+
         held = Held(tokens)
+        storedRefreshToken = null
         persist(tokens)
 
         // A new token can carry other permissions and memberships: answers held for the old one
@@ -449,8 +739,11 @@ internal class Session(
     /** Nobody is signed in, and nothing held stands. */
     private fun ended(error: CanopyError?) {
         held = null
+        storedRefreshToken = null
+        stepUp = null
         restored = true
         epoch += 1
+        endingCount += 1
         bestEffort { store.delete() }
         clearHeldAnswers()
         setSnapshot(SessionSnapshot.Status.SIGNED_OUT, error)
@@ -461,7 +754,18 @@ internal class Session(
      * only, and the next launch starts signed out or with the tokens written last.
      */
     private fun persist(tokens: StoredSession) {
-        bestEffort { store.write(tokens.encode()) }
+        when (persistence) {
+            SessionPersistence.TOKENS -> bestEffort { store.write(tokens.encode()) }
+            SessionPersistence.REFRESH_TOKEN -> {
+                val refreshToken = tokens.refreshToken
+
+                if (refreshToken == null) {
+                    bestEffort { store.delete() }
+                } else {
+                    bestEffort { store.write(StoredRefreshToken(refreshToken).encode()) }
+                }
+            }
+        }
     }
 
     private fun clearHeldAnswers() {
@@ -474,6 +778,7 @@ internal class Session(
             SessionSnapshot(
                 status,
                 if (status == SessionSnapshot.Status.SIGNED_IN) held?.idClaims else null,
+                if (status == SessionSnapshot.Status.SIGNED_IN) held?.tokens?.identity else null,
                 error,
             )
         emit()
@@ -492,5 +797,21 @@ internal class Session(
         const val REFRESH_LEEWAY_MILLIS: Long = 60_000
 
         const val SESSION_CHANGED: String = "session_changed"
+
+        /** The header a step-up proof is sent in. */
+        const val STEP_UP_HEADER: String = "x-mfa-step-up-token"
+
+        /**
+         * The codes an account call is refused with when the session itself is over: the session
+         * ends here too, as a refused refresh ends it.
+         */
+        val SESSION_OVER_CODES: Set<String> =
+            setOf(
+                "login_required",
+                "auth.invalid_token",
+                "auth.missing_token",
+                "auth.no_account_context",
+                "auth.account_deactivated",
+            )
     }
 }

@@ -119,6 +119,11 @@ public data class SessionSnapshot(
     /** The ID token's claims while signed in, else `null`. */
     val claims: IdTokenClaims?,
     /**
+     * The signed-in person while signed in through the Direct API ([CanopyDirectClient]), else
+     * `null`. A Hosted Login session names the person in [claims] instead.
+     */
+    val identity: DirectIdentity?,
+    /**
      * Why the last sign-in failed or the session ended on its own, or `null`.
      * [CanopyError.needsSignIn] means show your sign-in button.
      */
@@ -128,7 +133,8 @@ public data class SessionSnapshot(
     public enum class Status {
         /**
          * The stored session has not been read yet: until [CanopyClient.restoreSession] or the
-         * first call that needs a token, or a sign-in, settles it.
+         * first call that needs a token, or a sign-in, settles it. For [CanopyDirectClient], until
+         * [CanopyDirectClient.start] has traded the stored refresh token.
          */
         LOADING,
 
