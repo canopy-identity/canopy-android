@@ -257,7 +257,12 @@ Each passkey call opens the system's prompt through AndroidX Credential Manager,
 
 A prompt the person closes, or one no key on the device answers, throws `CanopyError.Refused` with the code `passkey_cancelled`; a device that cannot run the prompt throws `passkey_failed`. Neither has a `status`, and nothing more is sent.
 
-Passkeys on Android need Android 9 (API level 28) or later. The system offers an app the passkeys of a domain only when the domain's `/.well-known/assetlinks.json` grants the app `delegate_permission/common.get_login_creds`. Canopy serves that file on an Environment's custom auth domain, built from the public OAuth clients that name an Android app; for a relying party on a domain of your own, **Phone app files** under the Environment's **Passkey relying party** shows what to add to the file your domain hosts.
+Passkeys on Android need Android 9 (API level 28) or later. With the native key, Canopy runs each passkey call under the domain the phone trusts your app with, and accepts an answer only from your own apps:
+
+- **Which domain.** The Environment's own **Relying-party id**, once its domain serves the files that name your apps and you turn on **Use this domain for passkeys in phone apps** beside it; otherwise its active custom auth domain, which serves those files itself. For the Android app, the file is the domain's `/.well-known/assetlinks.json`, granting the app `delegate_permission/common.get_login_creds`; **Phone app files**, under the Environment's **Passkey relying party**, shows what to add to it.
+- **Which apps.** Fill in **Android package name** and the **Android certificate fingerprints** of the certificates that sign the app, in the **Phone app** group of one of the Environment's active public OAuth clients. Each fingerprint is an origin Canopy accepts, and the same app signed with any other certificate is refused.
+- **Whether to offer them.** `getConfig().nativePasskeysAvailable` is `true` when the Environment has a domain for its phone apps and an active public OAuth client names one. Offer passkeys in your form only while it is `true`. Otherwise every passkey call throws `CanopyError.Refused` with the code `auth.native_passkeys_unavailable` (`status` 403), and a second-factor challenge offers no passkey.
+- **Which passkeys.** A passkey works only on the domain it was made for, so the app is offered the person's passkeys made for its domain, such as one made on your website when its **Relying-party id** is the same domain, and not one made for another domain.
 
 ## Permissions
 

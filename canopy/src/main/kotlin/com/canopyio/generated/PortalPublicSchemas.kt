@@ -101,6 +101,16 @@ internal constructor(
      */
     public val passkeyLoginEnabled: Boolean,
     /**
+     * Whether a phone app holding this publishable key can run a passkey ceremony in this
+     * Environment: the key is `native`, a relying party a phone will let the app use resolves (the
+     * Environment's `webauthn_rp_id` once its domain serves the files naming the apps, otherwise
+     * its active custom auth domain), and at least one active OAuth client names an iOS or Android
+     * app. Always `false` for a `web` key. When it is `false`, a passkey ceremony started with a
+     * `native` key answers `403` (`auth.native_passkeys_unavailable`), and a sign-in that requires
+     * a second factor offers none of the person's passkeys.
+     */
+    public val nativePasskeysAvailable: Boolean,
+    /**
      * Whether single sign-on is a way into this Environment: an active end-user SSO connection is
      * bound to it, the developer's or an organization's. With this, password and email-OTP login
      * all off, an email leads nowhere, so a login page offers only its passkey and provider
@@ -190,6 +200,8 @@ internal constructor(
 
         json.put("passkey_login_enabled", passkeyLoginEnabled)
 
+        json.put("native_passkeys_available", nativePasskeysAvailable)
+
         json.put("sso_login_enabled", ssoLoginEnabled)
 
         json.put(
@@ -274,6 +286,14 @@ internal constructor(
                             "IdentityAuthConfigDto.passkey_login_enabled",
                         ),
                         "IdentityAuthConfigDto.passkey_login_enabled",
+                    ),
+                nativePasskeysAvailable =
+                    readBoolean(
+                        json.requiredValue(
+                            "native_passkeys_available",
+                            "IdentityAuthConfigDto.native_passkeys_available",
+                        ),
+                        "IdentityAuthConfigDto.native_passkeys_available",
                     ),
                 ssoLoginEnabled =
                     readBoolean(

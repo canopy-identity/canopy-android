@@ -29,6 +29,9 @@ Each released version's section is the body of its GitHub Release, verbatim.
   `stepUpWithPasskey()`. One prompt serves a passkey and a security key. A
   prompt closed or answered by no key throws `passkey_cancelled`, and a device
   that cannot run it `passkey_failed`.
+- `DirectAuthConfig.nativePasskeysAvailable`, read by `getConfig()`, says
+  whether passkeys can run in the app with its native key. While it is
+  `false`, a passkey call throws `auth.native_passkeys_unavailable` (403).
 - The refresh token is kept encrypted under an Android Keystore key, as
   `CanopyClient` keeps its session, and `start()` trades it for a new access
   token at launch. Refreshing, ending and signing out behave as they do in
