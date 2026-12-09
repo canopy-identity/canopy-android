@@ -161,7 +161,7 @@ private fun Screens.remember(): List<Block> {
  * A box to tick, as the sign-up fields draw one: changed by tapping, disabled while a request is
  * out, and never checked by the form's own checks (it submits nothing).
  */
-internal fun Screens.checkbox(
+internal fun Describing.checkbox(
     key: FieldKey,
     label: String,
     required: Boolean,

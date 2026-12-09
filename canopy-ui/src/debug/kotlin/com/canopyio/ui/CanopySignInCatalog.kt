@@ -61,15 +61,18 @@ public data class CanopyCatalogLook(
 )
 
 /**
- * Every state the screen tests draw, listed by group, then the loading and failed-load states;
- * tapping one shows it full screen, drawn by the real views, where typing works but nothing is
- * sent. Debug builds only: the published library has no catalog.
+ * Every state the screen tests draw, listed by group, the account form's after the sign-in form's,
+ * then the loading and failed-load states; tapping one shows it full screen, drawn by the real
+ * views, where typing works but nothing is sent. Debug builds only: the published library has no
+ * catalog.
  *
  * @param config the configuration as `GET /v1/identity/auth/config` answers it (its `data`).
  * @param text the words as `GET /v1/identity/auth/config/text` answers it (its `data`).
  * @param theme the look as `GET /v1/identity/auth/config/theme` answers it (its `data`).
  * @param rightToLeftText the words of a right-to-left language as the same read answers it, for the
- *   RTL switch; `null` draws [text] right to left.
+ *   RTL switch, the account form's words among them; `null` draws [text] right to left.
+ * @param accountText the account form's words, as the text read naming the account form answers it
+ *   (its `data`); `null` draws the account form's states in [text].
  * @param state the state to open on, as `<group>/<state>`, or `null` for the list.
  * @param look the switches to open with.
  */
@@ -81,10 +84,11 @@ public fun CanopySignInCatalog(
     rightToLeftText: String? = null,
     state: String? = null,
     look: CanopyCatalogLook = CanopyCatalogLook(),
+    accountText: String? = null,
 ) {
     val catalog =
-        remember(config, text, theme) {
-            runCatching { SignInCatalog(config, text, theme, rightToLeftText) }
+        remember(config, text, theme, rightToLeftText, accountText) {
+            runCatching { SignInCatalog(config, text, theme, rightToLeftText, accountText) }
         }
     var shown by rememberSaveable { mutableStateOf(state) }
     var switches by remember { mutableStateOf(look) }
@@ -150,9 +154,18 @@ internal sealed class CatalogEntry {
         val now: java.util.Date? = null,
     ) : CatalogEntry()
 
+    /** One state of the account form. */
+    data class Account(val entry: AccountCatalogEntry) : CatalogEntry() {
+        override val id: String
+            get() = entry.id
+    }
+
     data class Loading(override val id: String) : CatalogEntry()
 
     data class Failed(override val id: String, val themed: Boolean) : CatalogEntry()
+
+    /** A failed load of the account form, its failure as given. */
+    data class AccountFailed(override val id: String, val failure: LoadFailure) : CatalogEntry()
 }
 
 /** The states, built from the recorded configuration, words and look. */
@@ -161,12 +174,15 @@ internal class SignInCatalog(
     textJson: String,
     themeJson: String,
     rightToLeftJson: String? = null,
+    accountJson: String? = null,
 ) {
     private val configObject = JSONObject(configJson)
     val config: DirectAuthConfig = configWith(emptyMap())
     val text: DirectAuthText = DirectAuthText.fromJson(JSONObject(textJson))
     val rightToLeft: DirectAuthText =
         DirectAuthText.fromJson(JSONObject(rightToLeftJson ?: textJson).put("direction", "rtl"))
+    /** The account form's words, or the sign-in form's where none were given. */
+    val accountText: DirectAuthText = DirectAuthText.fromJson(JSONObject(accountJson ?: textJson))
     val theme: DirectAuthTheme = DirectAuthTheme.fromJson(JSONObject(themeJson))
     val bareCard: DirectAuthTheme =
         DirectAuthTheme.fromJson(
@@ -203,14 +219,28 @@ internal class SignInCatalog(
         )
 
     /** Every state, by group, in the recorded words. */
-    val groups: List<Pair<String, List<CatalogEntry>>> = groupsIn(Words(text))
+    val groups: List<Pair<String, List<CatalogEntry>>> = groupsIn(Words(text), Words(accountText))
 
-    /** Every state, by group, its alerts written in `words`. */
-    fun groupsIn(words: Words): List<Pair<String, List<CatalogEntry>>> {
+    /**
+     * Every state, by group, the sign-in form's alerts written in `words` and the account form's
+     * states in `accountWords`.
+     */
+    fun groupsIn(words: Words, accountWords: Words): List<Pair<String, List<CatalogEntry>>> {
         val states = CatalogStates(configObject, words).build()
         val byGroup = states.groupBy { it.id.substringBefore('/') }
+        val account =
+            AccountCatalogStates(configObject, accountWords).build().map {
+                CatalogEntry.Account(it)
+            }
+        val footer = FormFooter.of(config.branding, accountWords)
+        val accountLoads =
+            AccountCatalogStates.loads(accountWords, footer).map { (id, failure) ->
+                CatalogEntry.AccountFailed(id, failure)
+            }
 
-        return byGroup.toList() + listOf("load" to loads)
+        return byGroup.toList() +
+            account.groupBy { it.id.substringBefore('/') }.toList() +
+            listOf("load" to loads + accountLoads)
     }
 
     fun entry(id: String): CatalogEntry? = groups.flatMap { it.second }.firstOrNull { it.id == id }
@@ -311,11 +341,16 @@ private fun CatalogScreen(catalog: SignInCatalog, entry: CatalogEntry, look: Can
                 if (look.brand) CanopyColorPair(Color(0xFF0F766E), Color(0xFF5EEAD4)) else null,
         )
     val words = Words(text)
+    val accountText = if (look.rightToLeft) catalog.rightToLeft else catalog.accountText
     // The state again with its alerts in the words drawn.
     val shown =
-        catalog.groupsIn(words).flatMap { it.second }.firstOrNull { it.id == entry.id } ?: entry
+        catalog
+            .groupsIn(words, Words(accountText))
+            .flatMap { it.second }
+            .firstOrNull { it.id == entry.id } ?: entry
+    val account = shown is CatalogEntry.Account || shown is CatalogEntry.AccountFailed
 
-    WordsDirection(text) {
+    WordsDirection(if (account) accountText else text) {
         CardFrame(look.card, theme) {
             when (val entry = shown) {
                 is CatalogEntry.Loading -> FormStatusView(null, false, theme, appearance) {}
@@ -333,6 +368,23 @@ private fun CatalogScreen(catalog: SignInCatalog, entry: CatalogEntry, look: Can
                         )
 
                     FormStatusView(failure, true, if (entry.themed) theme else null, appearance) {}
+                }
+                is CatalogEntry.AccountFailed -> {
+                    val themed = entry.id == "load/account-failed"
+
+                    FormStatusView(entry.failure, false, if (themed) theme else null, appearance) {}
+                }
+                is CatalogEntry.Account -> {
+                    var fields by remember(entry) { mutableStateOf(entry.entry.fields) }
+
+                    ScreenView(
+                        entry.entry.content(fields),
+                        theme,
+                        appearance,
+                        fields,
+                        0,
+                        { key, value -> fields = fields.with(key, value) },
+                    ) {}
                 }
                 is CatalogEntry.Screen -> {
                     var fields by remember(entry) { mutableStateOf(entry.fields) }

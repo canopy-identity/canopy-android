@@ -99,11 +99,17 @@ private fun SignupFieldBlock.rule(action: FormAction, fields: FormFields): Input
             fields[key]
         }
 
-    return InputRule(key, value, required = required)
+    return InputRule(key, value, required = required && !readOnly)
 }
 
 /** `content` with each field `invalid` names showing why, and focus on the first. */
-internal fun Screens.marked(content: ScreenContent, invalid: List<InvalidInput>): ScreenContent {
+internal fun Screens.marked(content: ScreenContent, invalid: List<InvalidInput>): ScreenContent =
+    words.marked(content, invalid)
+
+/**
+ * `content` with each field `invalid` names showing why, in these words, and focus on the first.
+ */
+internal fun Words.marked(content: ScreenContent, invalid: List<InvalidInput>): ScreenContent {
     val first = invalid.firstOrNull() ?: return content
 
     return content.copy(
@@ -112,7 +118,7 @@ internal fun Screens.marked(content: ScreenContent, invalid: List<InvalidInput>)
     )
 }
 
-private fun Screens.mark(block: Block, invalid: List<InvalidInput>): Block =
+private fun Words.mark(block: Block, invalid: List<InvalidInput>): Block =
     when (block) {
         is Block.Field -> Block.Field(mark(block.field, invalid))
         is Block.CodeField -> Block.CodeField(mark(block.field, invalid))
@@ -124,10 +130,19 @@ private fun Screens.mark(block: Block, invalid: List<InvalidInput>): Block =
             )
         is Block.Group ->
             Block.Group(block.group.copy(blocks = block.group.blocks.map { mark(it, invalid) }))
+        is Block.Fieldset ->
+            Block.Fieldset(
+                block.fieldset.copy(blocks = block.fieldset.blocks.map { mark(it, invalid) })
+            )
+        is Block.Body -> Block.Body(block.blocks.map { mark(it, invalid) })
+        is Block.Section ->
+            Block.Section(
+                block.section.copy(blocks = block.section.blocks.map { mark(it, invalid) })
+            )
         else -> block
     }
 
-private fun Screens.mark(field: FieldBlock, invalid: List<InvalidInput>): FieldBlock {
+private fun Words.mark(field: FieldBlock, invalid: List<InvalidInput>): FieldBlock {
     if (field.error != null || field.readOnly) {
         return field
     }
@@ -139,7 +154,7 @@ private fun Screens.mark(field: FieldBlock, invalid: List<InvalidInput>): FieldB
             }
             ?.problem ?: return field
     val error =
-        t(
+        get(
             if (found == InputProblem.FORMAT) WordingKey.FIELDS_FORMAT
             else WordingKey.FIELDS_REQUIRED
         )
@@ -150,14 +165,14 @@ private fun Screens.mark(field: FieldBlock, invalid: List<InvalidInput>): FieldB
     )
 }
 
-private fun Screens.mark(field: SignupFieldBlock, invalid: List<InvalidInput>): SignupFieldBlock {
-    if (field.error != null) {
+private fun Words.mark(field: SignupFieldBlock, invalid: List<InvalidInput>): SignupFieldBlock {
+    if (field.error != null || field.readOnly) {
         return field
     }
 
     val found = invalid.firstOrNull { it.key == field.key }?.problem ?: return field
     val error =
-        t(
+        get(
             when {
                 found == InputProblem.FORMAT -> WordingKey.FIELDS_FORMAT
                 field.control == SignupFieldBlock.Control.Checkbox ->

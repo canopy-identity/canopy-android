@@ -72,6 +72,9 @@ internal data class ResolvedColors(
     /** The primary button while pressed: the theme's hover color. */
     val buttonPressed: Color,
     val link: Color,
+    /** A button that ends or removes something. */
+    val dangerButton: Color,
+    val dangerButtonText: Color,
     val focus: Color,
     val tint: Color,
     val tintStrong: Color,
@@ -109,6 +112,8 @@ internal data class ResolvedColors(
                 buttonText = read(colors.buttonText),
                 buttonPressed = read(colors.buttonHover),
                 link = read(colors.link),
+                dangerButton = read(colors.dangerButton),
+                dangerButtonText = read(colors.dangerButtonText),
                 focus = read(colors.focus),
                 tint = read(colors.tint),
                 tintStrong = read(colors.tintStrong),
@@ -163,6 +168,8 @@ internal data class ResolvedCard(
     val paddingInline: Float,
     val paddingBottom: Float,
     val maxWidth: Float,
+    /** The wider column a settings screen is drawn in (`.hp-col--wide`). */
+    val wideMaxWidth: Float,
     val columnGap: Float,
     val pagePaddingTop: Float,
     val pagePaddingBottom: Float,
@@ -280,6 +287,7 @@ internal class ResolvedTheme(
                 paddingBottom =
                     (if (isCompact) small.cardPaddingBottom else full.paddingBottom).toFloat(),
                 maxWidth = full.maxWidth.toFloat(),
+                wideMaxWidth = full.wideMaxWidth.toFloat(),
                 columnGap = (if (isCompact) small.columnGap else full.columnGap).toFloat(),
                 // The compact card runs from edge to edge with nothing above it, as the hosted
                 // pages draw it: the theme names only the space under it.

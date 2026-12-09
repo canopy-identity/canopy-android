@@ -345,6 +345,32 @@ The form's background fills the space it is given, and its content keeps clear o
 
 The form keeps its place, what was typed and any request under way through a rotation or another configuration change. When the system ends the app's process in the background, the form comes back on the screen it was on with the address typed, the names and the sign-up answers; a screen opened from a link reads the link again. A second-factor challenge, setting one up, the recovery codes and finishing a profile hold a token only for the sign-in under way, so the form opens on signing in again. No password, code, recovery code or token is ever saved. Taken out of composition for any other reason (the person signed in and the app moved on), the form is finished, and the next one starts fresh.
 
+## Account form
+
+The same library draws the account form: the signed-in person's security settings and profile, in the Environment's look and the account form's wording, for the person signed in on a `CanopyDirectClient`. It covers what the hosted security pages do in an app: how the person signs in (the address, changed with a code sent to the new one; the password, changed or set for the first time; passkeys to sign in with; linked social accounts), two-step verification (an authenticator app, security keys, recovery codes), the sessions open on other devices and the trusted devices, and the profile fields the Environment lets the person see and change. Proving who you are again, before a change that asks for it, happens inside the form.
+
+```kotlin
+import com.canopyio.ui.CanopyAccount
+import com.canopyio.ui.CanopyAccountOutcome
+
+@Composable
+fun AccountScreen(client: CanopyDirectClient, showSignIn: () -> Unit) {
+    CanopyAccount(client) { outcome ->
+        showSignIn()
+    }
+}
+```
+
+Like the sign-in form, it fills the space it is given, draws its own background, scrolls above the keyboard, must be drawn inside an activity or fragment, and never closes itself. It has no Cancel control: the app's own navigation leaves it. In an app built with views, `CanopyAccountView` is the same form as an Android view, with `client`, `options`, `appearance` and `onOutcome` to set.
+
+- **Where it opens.** `CanopyAccountOptions.initialScreen` is `CanopyAccountStart.SECURITY` (the default) or `CanopyAccountStart.PROFILE`; tabs move between the two.
+- **Options.** `CanopyAccountOptions` also sets the `language` (else the device's first language the Environment offers, else its default; emails the form sends are written in it), the `returnUrl` linking a social account comes back to, and `onScreenChange`, called with each `CanopyAccountScreen` the form moves to.
+- **The outcome.** `onOutcome` is called on the main thread, once, with `CanopyAccountOutcome.SESSION_ENDED` when there is no session to show or it ends while the form is open, or `CanopyAccountOutcome.SIGNED_OUT_EVERYWHERE` when the person signs out everywhere, this device included. The form then says so and goes nowhere; the app decides where to send the person. Every other refusal stays inside the form.
+- **The profile.** It shows the Environment's own fields the person may see and lets them change only those they may edit; names managed elsewhere, and fields the person may only see, are shown read-only, with a line saying why. A save sends the profile's version: when the profile was changed elsewhere since it was read, the form shows the current values and says so, rather than overwriting them.
+- **Phones.** Setting up an authenticator app offers **Open authenticator app** on the device, or the key to copy, rather than a QR code to scan. New recovery codes offer **Copy** and **Save or share**. A row's actions open in a menu.
+- **What the app declares.** Linking a social account opens a Custom Tab and comes back to `returnUrl`, declared as for the sign-in form; without it, the accounts to link are absent. Adding a passkey or a security key, and proving who you are with one, need the same as the sign-in form's passkeys: while they are unavailable, those controls are absent.
+- **Rotation and the process being ended.** The form keeps its place, what was typed and any request under way through a rotation. After the system ends the app's process, it opens again on the tab it was on, the security settings or the profile; a change screen opens on the security settings, as the proof of who you are does not survive. No password, code, recovery code or token is ever saved. Taken out of composition for any other reason, the form is finished and the proof it held is dropped.
+
 ## Permissions
 
 ```kotlin

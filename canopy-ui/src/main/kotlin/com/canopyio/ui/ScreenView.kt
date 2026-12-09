@@ -174,6 +174,9 @@ private fun drawnFields(blocks: List<Block>): List<FieldBlock> = blocks.flatMap 
         is Block.Disclosure ->
             if (block.disclosure.isOpen) drawnFields(block.disclosure.blocks) else emptyList()
         is Block.Group -> drawnFields(block.group.blocks)
+        is Block.Section -> drawnFields(block.section.blocks)
+        is Block.Fieldset -> drawnFields(block.fieldset.blocks)
+        is Block.Body -> drawnFields(block.blocks)
         else -> emptyList()
     }
 }
@@ -205,7 +208,10 @@ private fun Page(theme: ResolvedTheme, content: ScreenContent, context: BlockCon
             Column(
                 Modifier.then(
                         if (theme.isCompact) Modifier.fillMaxWidth()
-                        else Modifier.widthIn(max = card.maxWidth.dp)
+                        else
+                            Modifier.widthIn(
+                                max = (if (content.wide) card.wideMaxWidth else card.maxWidth).dp
+                            )
                     )
                     .padding(top = card.pagePaddingTop.dp, bottom = card.pagePaddingBottom.dp)
                     .padding(horizontal = card.pagePaddingInline.dp),
@@ -270,6 +276,7 @@ private fun CardBody(theme: ResolvedTheme, content: ScreenContent, context: Bloc
             content.mark != null ||
             content.context != null ||
             content.progress != null ||
+            content.back != null ||
             brand
     val sections = content.drawnSections
 
@@ -293,38 +300,79 @@ private fun CardBody(theme: ResolvedTheme, content: ScreenContent, context: Bloc
             )
         }
 
+        content.back?.let {
+            BackLinkView(
+                theme,
+                it,
+                context.perform,
+                Modifier.padding(bottom = Stylesheet.Back.MARGIN_BOTTOM.dp),
+            )
+        }
+
         ScreenHead(theme, content)
 
+        content.tabs?.let {
+            TabsBlockView(
+                theme,
+                it,
+                context.perform,
+                Modifier.padding(top = if (hasHead) theme.metrics.tabs.marginTop.dp else 0.dp),
+            )
+        }
+
         content.alert?.let {
-            AlertView(theme, it, Modifier.padding(top = if (hasHead) spacing.alertGap.dp else 0.dp))
+            // Under the tabs (`.hp-tabs+.hp-slot{margin-top:24px}`), or under the head.
+            val gap =
+                when {
+                    content.tabs != null -> Stylesheet.Tabs.ALERT_GAP
+                    hasHead -> spacing.alertGap.toFloat()
+                    else -> 0f
+                }
+
+            AlertView(theme, it, Modifier.padding(top = gap.dp))
         }
 
         if (sections.isNotEmpty()) {
+            // A section standing on the card keeps its own margin; a form stands under the alert,
+            // or under the head or the tabs.
             val gap =
                 when {
+                    content.sectionsOnCard -> Stylesheet.Section.MARGIN_TOP.toDouble()
                     content.alert != null -> spacing.alertBodyGap
-                    hasHead -> spacing.bodyGap
+                    hasHead || content.tabs != null -> spacing.bodyGap
                     else -> 0.0
                 }
+            val between =
+                if (content.sectionsOnCard) Stylesheet.Section.MARGIN_TOP.toDouble()
+                else spacing.bodyGap
 
             Column(
                 Modifier.fillMaxWidth().padding(top = gap.dp),
-                verticalArrangement = Arrangement.spacedBy(spacing.bodyGap.dp),
+                verticalArrangement = Arrangement.spacedBy(between.dp),
             ) {
                 for (section in sections) {
-                    BlockColumn(section, context)
+                    BlockColumn(section, context, onCard = content.sectionsOnCard)
                 }
             }
         }
     }
 }
 
-/** The mark, the heading and the subtitle, centred. */
+/**
+ * The mark, the heading and the subtitle, centred; a wide screen's head stands at the start, but an
+ * outcome's, with its mark, stays centred (`.hp-col--wide .hp-head{align-items:flex-start}`,
+ * `.hp-col--wide .hp-head--outcome`).
+ */
 @Composable
 private fun ScreenHead(theme: ResolvedTheme, content: ScreenContent) {
     val heading = theme.metrics.heading
+    val leading = content.wide && content.mark == null
+    val align = if (leading) TextAlign.Start else TextAlign.Center
 
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = if (leading) Alignment.Start else Alignment.CenterHorizontally,
+    ) {
         content.mark?.let {
             ScreenMarkView(theme, it, Modifier.padding(bottom = heading.markGap.dp))
         }
@@ -350,7 +398,7 @@ private fun ScreenHead(theme: ResolvedTheme, content: ScreenContent) {
                         )
                         .copy(
                             letterSpacing = heading.letterSpacing.em,
-                            textAlign = TextAlign.Center,
+                            textAlign = align,
                         ),
             )
         }
@@ -364,7 +412,7 @@ private fun ScreenHead(theme: ResolvedTheme, content: ScreenContent) {
                 style =
                     theme
                         .body(theme.metrics.text.fontSize, theme.colors.textMuted)
-                        .copy(textAlign = TextAlign.Center),
+                        .copy(textAlign = align),
             )
         }
     }

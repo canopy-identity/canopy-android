@@ -125,7 +125,7 @@ public fun CanopySignIn(
 }
 
 /** The activity `this` context belongs to, through any wrappers around it. */
-private tailrec fun Context.findActivity(): Activity? =
+internal tailrec fun Context.findActivity(): Activity? =
     when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()

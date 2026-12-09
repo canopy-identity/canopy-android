@@ -32,17 +32,20 @@ allowlist names a Compose module.
 ## Modules
 
 - `canopy`: the SDK, published as `com.canopy-io:canopy-android`.
-- `canopy-ui`: the Embedded Sign-In Form, drawn with Jetpack Compose, published
+- `canopy-ui`: the Embedded Sign-In Form (`CanopySignIn`) and the Embedded
+  Account Form (`CanopyAccount`), drawn with Jetpack Compose, published
   as `com.canopy-io:canopy-android-ui` at the SDK's version. It depends on
   `canopy`; `canopy` never depends on it, so an app that signs in through the
   hosted login alone never resolves Compose.
 - `tools`: the generator, never published.
 
-The form's unit tests run on the JVM and replay the Direct API conformance
-cases through its model, compiling the SDK's replay support
-(`canopy/src/test/kotlin/com/canopyio/support`) beside them. Its debug variant
-holds a catalog of every state it draws, `CanopySignInCatalog`, which the
-published release variant leaves out.
+The forms' unit tests run on the JVM and replay the Direct API conformance
+cases through their models (`FormReplayTest` for signing in,
+`AccountReplayTest` for the account form), compiling the SDK's replay support
+(`canopy/src/test/kotlin/com/canopyio/support`) beside them. The debug variant
+holds a catalog of every state both forms draw, `CanopySignInCatalog`, the
+account form's states in the `account-*` groups after the sign-in ones, which
+the published release variant leaves out.
 
 ## Dependencies
 

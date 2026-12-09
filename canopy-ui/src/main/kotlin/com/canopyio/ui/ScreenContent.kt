@@ -20,6 +20,17 @@ internal data class ScreenContent(
     /** The Cancel control, when the app asked for one. */
     val cancel: LinkBlock? = null,
     val footer: FormFooter? = null,
+    /** The way back above the heading, such as "Back to Security settings". */
+    val back: LinkBlock? = null,
+    /** What stands between the heading and the alert: the tabs between sibling screens. */
+    val tabs: TabsBlock? = null,
+    /** Drawn in the wider column, its head set at the start, as a settings screen is. */
+    val wide: Boolean = false,
+    /**
+     * The sections stand on the card as the settings screens' do, a section's top margin apart,
+     * rather than spaced as one form's body.
+     */
+    val sectionsOnCard: Boolean = false,
 ) {
     /** The parts drawn, with Cancel as a part of its own under them. */
     val drawnSections: List<List<Block>>
@@ -37,6 +48,9 @@ internal data class ScreenContent(
                 is Block.Disclosure -> listOf(block) + flattened(block.blocks)
                 // A group only spaces what it holds.
                 is Block.Group -> flattened(block.group.blocks)
+                is Block.Section -> flattened(block.section.blocks)
+                is Block.Fieldset -> flattened(block.fieldset.blocks)
+                is Block.Body -> flattened(block.blocks)
                 is Block.Pair ->
                     listOf(Block.SignupField(block.start), Block.SignupField(block.end))
                 else -> listOf(block)
@@ -64,6 +78,17 @@ internal enum class FormIcon {
     COPY,
     /** Saving or sharing, as the system's share control shows it. */
     SHARE,
+    SHIELD,
+    /** No longer trusted. */
+    SHIELD_OFF,
+    LAPTOP,
+    /** A device nothing is known about. */
+    QUESTION,
+    /** Recovery codes. */
+    CODES,
+    PLUS,
+    /** A row's menu. */
+    MORE,
 }
 
 /** The mark above a heading. */
@@ -130,6 +155,12 @@ internal sealed class FieldKey {
     /** "Remember this device". */
     data object RememberDevice : FieldKey()
 
+    /** The password the person has now, which proves a change. */
+    data object CurrentPassword : FieldKey()
+
+    /** "Include this device", on signing out everywhere. */
+    data object IncludeThisDevice : FieldKey()
+
     /** One of the Environment's own sign-up fields, by key. */
     data class Profile(val key: String) : FieldKey()
 
@@ -143,6 +174,8 @@ internal sealed class FieldKey {
         val FACTOR_LABEL: FieldKey = FactorLabel
         val ACKNOWLEDGEMENT: FieldKey = Acknowledgement
         val REMEMBER_DEVICE: FieldKey = RememberDevice
+        val CURRENT_PASSWORD: FieldKey = CurrentPassword
+        val INCLUDE_THIS_DEVICE: FieldKey = IncludeThisDevice
     }
 }
 
@@ -196,6 +229,8 @@ internal data class FieldBlock(
     val disabled: Boolean = false,
     val maxLength: Int? = null,
     val reveal: RevealControl? = null,
+    /** The line under a field the person may not change, saying who may. */
+    val locked: String? = null,
     /** The link drawn under the field, such as "Forgot password?". */
     val under: LinkBlock? = null,
     /** The action the keyboard's return key runs, and whose checks this field takes part in. */
@@ -209,6 +244,10 @@ internal enum class ButtonStyle {
     PRIMARY,
     SECONDARY,
     SOCIAL,
+    /** One that ends or removes something, filled in the danger color. */
+    DANGER,
+    /** One that ends or removes something inside a list's footer: outlined in red. */
+    DANGER_OUTLINE,
 }
 
 /** The mark a passkey or provider button leads with. */
@@ -298,6 +337,14 @@ internal data class SignupFieldBlock(
     val submit: FormAction? = null,
     val accessibilityLabel: String,
     val accessibilityHint: String? = null,
+    /** The most characters it takes, such as a name the profile saves. */
+    val maxLength: Int? = null,
+    /** Shown and not changed: the field draws [shown] rather than what is typed. */
+    val readOnly: Boolean = false,
+    /** What a read-only field shows. */
+    val shown: String? = null,
+    /** The line under a field the person may not change, saying who may. */
+    val locked: String? = null,
 ) {
     /** The control the field is drawn as. */
     sealed class Control {
@@ -410,6 +457,34 @@ internal sealed class Block {
         val blocks: List<Block>
             get() = disclosure.blocks
     }
+
+    /** A titled section of a settings screen, and what it holds. */
+    data class Section(val section: SectionBlock) : Block()
+
+    /** Rows in one bordered list, ending in a footer when it has one. */
+    data class Rows(val rows: RowsBlock) : Block()
+
+    /** An empty list's placeholder. */
+    data class EmptyState(val empty: EmptyStateBlock) : Block()
+
+    /** The foot of a form that saves several fields at once. */
+    data class SaveBar(val bar: SaveBarBlock) : Block()
+
+    /** A muted line under what a section holds, such as why its names cannot be changed. */
+    data class Detail(val text: String) : Block()
+
+    /** Controls under a legend, in a bordered panel. */
+    data class Fieldset(val fieldset: FieldsetBlock) : Block()
+
+    data class Radios(val radios: RadioChoicesBlock) : Block()
+
+    data class Choice(val choice: ChoiceBlock) : Block()
+
+    /** A muted line that explains the controls around it. */
+    data class Hint(val text: String) : Block()
+
+    /** Blocks spaced as one form's body, inside another part. */
+    data class Body(val blocks: List<Block>) : Block()
 }
 
 /** What a control does when pressed. */
@@ -526,4 +601,96 @@ internal sealed class FormAction {
 
     /** Signing in, with the invited address filled in. */
     data object SignInFromInvitation : FormAction()
+
+    // The account form
+    /** One of the tabs between the security settings and the profile, read afresh. */
+    data class ShowAccountTab(val tab: CanopyAccountStart) : FormAction()
+
+    /** "Back to Security settings", from a change screen. */
+    data object BackToSecurity : FormAction()
+
+    /** A change screen, from a row or a section's button. */
+    data class OpenChange(val change: AccountChange) : FormAction()
+
+    /** Sign out one of the other sessions, by its id. */
+    data class SignOutSession(val id: String) : FormAction()
+
+    /** Stop trusting one device, by its id. */
+    data class StopTrustingDevice(val id: String) : FormAction()
+
+    data object SaveProfile : FormAction()
+
+    data object DiscardProfile : FormAction()
+
+    /** Prove it's you with another second factor, on a change screen. */
+    data class ChooseStepUpProof(val proof: SecondProof) : FormAction()
+
+    /** "Email me a code", the proof of a person with no password and no second factor. */
+    data object SendStepUpCode : FormAction()
+
+    data object ResendStepUpCode : FormAction()
+
+    /** Change the password, or set a first one. */
+    data object SavePassword : FormAction()
+
+    data object RequestEmailChange : FormAction()
+
+    data object ConfirmEmailChange : FormAction()
+
+    /** Link or unlink the social account the screen names. */
+    data object SubmitLinked : FormAction()
+
+    /** Prove it's you with the code typed for the factor shown. */
+    data object ProveStepUp : FormAction()
+
+    /** Prove it's you with a passkey or security key, through Credential Manager. */
+    data object ProveWithPasskey : FormAction()
+
+    /** Prove it's you with the password or the emailed code, for a person with no second factor. */
+    data object SubmitFirstProof : FormAction()
+
+    /** Start setting up an authenticator app. */
+    data object StartAuthenticatorSetup : FormAction()
+
+    /** Choose a security key or passkey as the method to add. */
+    data object OpenSecurityKeySetup : FormAction()
+
+    /** Save the authenticator app with the code it shows. */
+    data object VerifyAuthenticator : FormAction()
+
+    /** Add a security key, or a passkey to sign in with, through Credential Manager. */
+    data class AddKey(val passkey: Boolean) : FormAction()
+
+    /** Back to the security settings once the recovery codes are saved. */
+    data object ContinueFromCodes : FormAction()
+
+    /** Do what a confirmation screen asks to confirm. */
+    data object ConfirmChange : FormAction()
+}
+
+/** A change the security settings open a screen for. */
+internal sealed class AccountChange {
+    data object ChangeEmail : AccountChange()
+
+    /** Change the password, or set a first one. */
+    data object Password : AccountChange()
+
+    data object AddSignInPasskey : AccountChange()
+
+    data object AddSecondFactor : AccountChange()
+
+    /** Remove a passkey or a second factor, by its id. */
+    data class RemoveFactor(val id: String) : AccountChange()
+
+    data object RegenerateCodes : AccountChange()
+
+    /** Link a social account, by the provider's slug. */
+    data class Link(val slug: String) : AccountChange()
+
+    /** Unlink a linked account, by its id. */
+    data class Unlink(val id: String) : AccountChange()
+
+    data object SignOutEverywhere : AccountChange()
+
+    data object StopTrustingDevices : AccountChange()
 }

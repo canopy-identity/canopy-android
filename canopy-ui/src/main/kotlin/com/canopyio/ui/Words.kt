@@ -14,6 +14,9 @@ internal object FallbackWords {
     /** What the sign-in form says when its first load failed. */
     const val MESSAGE: String = "The sign-in form couldn't load."
 
+    /** The account form's, the hosted pages' own English for anything that went wrong. */
+    const val ACCOUNT_MESSAGE: String = "Something went wrong. Please try again."
+
     /** The button that loads the form again. */
     const val RETRY: String = "Try again"
 
@@ -105,6 +108,9 @@ internal class Words(
 ) {
     /** The text for `key`, or the key itself when there is none, as the hosted pages show it. */
     fun get(key: WordingKey, vars: WordVars = emptyMap()): String = get(key.key, vars)
+
+    /** The account form's text for `key`, or the key itself when there is none. */
+    fun get(key: AccountWordingKey, vars: WordVars = emptyMap()): String = get(key.key, vars)
 
     /**
      * The text for a key the form builds from the Environment's own names, or the key itself when

@@ -9,6 +9,8 @@ import com.canopyio.DirectIdentity
  */
 internal data class FormFields(
     val email: String = "",
+    /** The password the person holds now, which a change form asks for beside a new one. */
+    val currentPassword: String = "",
     val password: String = "",
     val confirmPassword: String = "",
     val code: String = "",
@@ -25,6 +27,8 @@ internal data class FormFields(
     val rememberDevice: Boolean = false,
     /** The recovery codes' acknowledgement is ticked. */
     val acknowledged: Boolean = false,
+    /** "Sign out this device too" is ticked. */
+    val includeThisDevice: Boolean = false,
 ) {
     /** The value typed into the field `key`. */
     operator fun get(key: FieldKey): String =
@@ -39,6 +43,8 @@ internal data class FormFields(
             FieldKey.FactorLabel -> factorLabel
             FieldKey.Acknowledgement -> if (acknowledged) TICKED else ""
             FieldKey.RememberDevice -> if (rememberDevice) TICKED else ""
+            FieldKey.CurrentPassword -> currentPassword
+            FieldKey.IncludeThisDevice -> if (includeThisDevice) TICKED else ""
         }
 
     /** Whether the sign-up box `key` names is ticked. */
@@ -57,6 +63,8 @@ internal data class FormFields(
             FieldKey.FactorLabel -> copy(factorLabel = value)
             FieldKey.Acknowledgement -> copy(acknowledged = value == TICKED)
             FieldKey.RememberDevice -> copy(rememberDevice = value == TICKED)
+            FieldKey.CurrentPassword -> copy(currentPassword = value)
+            FieldKey.IncludeThisDevice -> copy(includeThisDevice = value == TICKED)
         }
 
     /**
@@ -67,7 +75,8 @@ internal data class FormFields(
     fun forgetSecrets(): FormFields = forgetPasswords().copy(code = "")
 
     /** The passwords alone: a refusal that is not about the code leaves the code typed. */
-    fun forgetPasswords(): FormFields = copy(password = "", confirmPassword = "")
+    fun forgetPasswords(): FormFields =
+        copy(currentPassword = "", password = "", confirmPassword = "")
 
     /** Everything but the address, for a new screen. */
     fun keepOnlyEmail(): FormFields = FormFields(email = email)
@@ -85,6 +94,96 @@ internal data class FormFields(
 internal data class Activity(val action: FormAction, val solvingCaptcha: Boolean = false)
 
 /**
+ * What every describer shares, the sign-in form's and the account form's: the words, the request
+ * out, and the field, button and link builders that read them.
+ */
+internal interface Describing {
+    val words: Words
+
+    /** The request out, if any. */
+    val activity: Activity?
+
+    /** What the button for `action` says while it is busy, when it says more than a spinner. */
+    fun busyLabel(action: FormAction): String?
+
+    fun t(key: WordingKey, vars: WordVars = emptyMap()): String = words.get(key, vars)
+
+    /**
+     * A text or code field, disabled while a request is out, read aloud by its label and described
+     * by its error and its lines.
+     */
+    fun field(
+        key: FieldKey,
+        role: FieldRole,
+        label: String,
+        placeholder: String? = null,
+        hint: String? = null,
+        note: String? = null,
+        error: String? = null,
+        optional: String? = null,
+        readOnly: Boolean = false,
+        maxLength: Int? = null,
+        under: LinkBlock? = null,
+        submit: FormAction? = null,
+    ): FieldBlock =
+        FieldBlock(
+            key = key,
+            role = role,
+            label = label,
+            placeholder = placeholder,
+            hint = hint,
+            note = note,
+            error = error,
+            optional = optional,
+            readOnly = readOnly,
+            disabled = activity != null,
+            maxLength = maxLength,
+            reveal =
+                if (role.secure) RevealControl(t(WordingKey.SHELL_SHOW), t(WordingKey.SHELL_HIDE))
+                else null,
+            under = under,
+            submit = submit,
+            accessibilityLabel = Screens.spoken(label, optional),
+            accessibilityHint = Screens.described(error, hint, note),
+        )
+
+    /**
+     * A button: busy when it is the one pressed, and, like every button, not pressable while a
+     * request is out.
+     */
+    fun button(
+        label: String,
+        action: FormAction,
+        style: ButtonStyle = ButtonStyle.PRIMARY,
+        isMain: Boolean = true,
+        mark: ProviderMark? = null,
+        icon: FormIcon? = null,
+    ): ButtonBlock {
+        val busy = activity?.action == action
+
+        return ButtonBlock(
+            label = label,
+            action = action,
+            style = style,
+            isMain = isMain,
+            mark = mark,
+            icon = icon,
+            busy = busy,
+            busyLabel = if (busy) busyLabel(action) else null,
+            disabled = activity != null,
+            accessibilityLabel = label,
+        )
+    }
+
+    /**
+     * A link. Links stay live while a request is out, as the hosted page's do; one pressed then
+     * does nothing, as every action does.
+     */
+    fun link(label: String, action: FormAction, back: Boolean = false): LinkBlock =
+        LinkBlock(label, action, back, label)
+}
+
+/**
  * The describers: one pure function per screen, from the state, the configuration, the words, what
  * has been typed and what the device and the app allow, to the [ScreenContent] the views draw. Each
  * mirrors the web form's function of the same name.
@@ -93,15 +192,15 @@ internal class Screens(
     val flow: SignInFlow,
     val fields: FormFields,
     /** The request out, if any. */
-    val activity: Activity? = null,
+    override val activity: Activity? = null,
     /** The app asked for a Cancel control. */
     val showsCancel: Boolean = false,
     /** Who the client holds a session for now, which an invitation for someone else names. */
     val signedInEmail: String? = null,
     /** The time now, which decides whether an invitation's access has started. */
     val now: java.util.Date = java.util.Date(),
-) {
-    val words: Words
+) : Describing {
+    override val words: Words
         get() = flow.words
 
     val config: DirectAuthConfig
@@ -149,7 +248,7 @@ internal class Screens(
         if (showsCancel) link(label, FormAction.Cancel) else null
 
     /** What a busy button says: the CAPTCHA being solved, or the address being checked. */
-    fun busyLabel(action: FormAction): String? {
+    override fun busyLabel(action: FormAction): String? {
         if (activity?.solvingCaptcha == true) {
             return t(WordingKey.CAPTCHA_VERIFYING)
         }
@@ -161,82 +260,6 @@ internal class Screens(
             else -> null
         }
     }
-
-    fun t(key: WordingKey, vars: WordVars = emptyMap()): String = words.get(key, vars)
-
-    /**
-     * A text or code field, disabled while a request is out, read aloud by its label and described
-     * by its error and its lines.
-     */
-    fun field(
-        key: FieldKey,
-        role: FieldRole,
-        label: String,
-        placeholder: String? = null,
-        hint: String? = null,
-        note: String? = null,
-        error: String? = null,
-        optional: String? = null,
-        readOnly: Boolean = false,
-        maxLength: Int? = null,
-        under: LinkBlock? = null,
-        submit: FormAction? = null,
-    ): FieldBlock =
-        FieldBlock(
-            key = key,
-            role = role,
-            label = label,
-            placeholder = placeholder,
-            hint = hint,
-            note = note,
-            error = error,
-            optional = optional,
-            readOnly = readOnly,
-            disabled = activity != null,
-            maxLength = maxLength,
-            reveal =
-                if (role.secure) RevealControl(t(WordingKey.SHELL_SHOW), t(WordingKey.SHELL_HIDE))
-                else null,
-            under = under,
-            submit = submit,
-            accessibilityLabel = spoken(label, optional),
-            accessibilityHint = described(error, hint, note),
-        )
-
-    /**
-     * A button: busy when it is the one pressed, and, like every button, not pressable while a
-     * request is out.
-     */
-    fun button(
-        label: String,
-        action: FormAction,
-        style: ButtonStyle = ButtonStyle.PRIMARY,
-        isMain: Boolean = true,
-        mark: ProviderMark? = null,
-        icon: FormIcon? = null,
-    ): ButtonBlock {
-        val busy = activity?.action == action
-
-        return ButtonBlock(
-            label = label,
-            action = action,
-            style = style,
-            isMain = isMain,
-            mark = mark,
-            icon = icon,
-            busy = busy,
-            busyLabel = if (busy) busyLabel(action) else null,
-            disabled = activity != null,
-            accessibilityLabel = label,
-        )
-    }
-
-    /**
-     * A link. Links stay live while a request is out, as the hosted page's do; one pressed then
-     * does nothing, as every action does.
-     */
-    fun link(label: String, action: FormAction, back: Boolean = false): LinkBlock =
-        LinkBlock(label, action, back, label)
 
     companion object {
         /** A label as a screen reader says it, with the word that marks it optional. */

@@ -6,8 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The debug catalog lists each state under the name the iOS catalog gives it, so one name opens the
- * same screen on both phones, and draws no sentence with a placeholder left in it.
+ * The debug catalog lists each state under the name the iOS catalog gives it, the sign-in form's
+ * then the account form's, so one name opens the same screen on both phones, and draws no sentence
+ * with a placeholder left in it.
  */
 class CatalogTest {
     private val entries =
@@ -93,6 +94,56 @@ class CatalogTest {
 
             assertFalse(entry.id, entry.state.alert?.text.orEmpty().contains("{{"))
             assertFalse(entry.id, content.toString().contains("{{"))
+        }
+    }
+
+    private val catalog =
+        SignInCatalog(
+            FormFixtures.configJson(),
+            FormFixtures.text.toJson().toString(),
+            FormFixtures.theme.toJson().toString(),
+            accountJson = AccountCatalogTest.WORDS.text.toJson().toString(),
+        )
+
+    @Test
+    fun theCatalogListsTheAccountGroupsAfterTheSignInOnesThenTheLoads() {
+        val signIn = entries.map { it.id.substringBefore('/') }.distinct()
+
+        assertEquals(
+            signIn + AccountCatalogStates.GROUPS + "load",
+            catalog.groups.map { it.first },
+        )
+    }
+
+    @Test
+    fun theAccountLoadsCarryTheIosNames() {
+        val loads = catalog.groups.first { it.first == "load" }.second.map { it.id }
+
+        assertEquals(
+            listOf(
+                "load/loading",
+                "load/failed",
+                "load/failed-unthemed",
+                "load/account-failed",
+                "load/account-failed-plain",
+            ),
+            loads,
+        )
+    }
+
+    @Test
+    fun noAccountSentenceKeepsAPlaceholder() {
+        for ((_, group) in catalog.groups) {
+            for (entry in group) {
+                val drawn =
+                    when (entry) {
+                        is CatalogEntry.Account -> entry.entry.content().toString()
+                        is CatalogEntry.AccountFailed -> entry.failure.content(false).toString()
+                        else -> ""
+                    }
+
+                assertFalse(entry.id, drawn.contains("{{"))
+            }
         }
     }
 }

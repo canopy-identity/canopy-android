@@ -43,6 +43,20 @@ internal class ValueFormats(
         return format.format(date)
     }
 
+    /**
+     * A day as the security settings write it ("Mar 14, 2026"), in the language, in `timeZone`,
+     * read from the ISO 8601 time the API sends. A value that is not such a time is shown as it
+     * came.
+     */
+    fun mediumDate(value: String, timeZone: TimeZone = TimeZone.getDefault()): String {
+        val date = parse(value) ?: return value
+        val format = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+
+        format.timeZone = timeZone
+
+        return format.format(date)
+    }
+
     companion object {
         private val UTC: TimeZone = TimeZone.getTimeZone("UTC")
         private val PATTERNS =

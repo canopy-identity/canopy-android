@@ -98,6 +98,33 @@ internal object FormIcons {
                     MarkShape.Line("M10 12.5V3.5M6.7 6.8L10 3.5l3.3 3.3"),
                     MarkShape.Line("M5 10.5v4.5A1.5 1.5 0 006.5 16.5h7A1.5 1.5 0 0015 15v-4.5"),
                 )
+            FormIcon.SHIELD ->
+                listOf(MarkShape.Line(SHIELD_OUTLINE), MarkShape.Line("M7.3 10l1.9 1.9 3.6-3.8"))
+            FormIcon.SHIELD_OFF ->
+                listOf(MarkShape.Line(SHIELD_OUTLINE), MarkShape.Line("M8 8l4 4M12 8l-4 4"))
+            FormIcon.LAPTOP ->
+                listOf(
+                    MarkShape.Line(rect(4f, 4.5f, 12f, 8.5f, 1.5f)),
+                    MarkShape.Line("M2.5 15.5h15"),
+                )
+            FormIcon.QUESTION ->
+                listOf(
+                    MarkShape.Ring(10f, 10f, 7.6f),
+                    MarkShape.Line("M7.9 7.8a2.2 2.2 0 014.2.9c0 1.5-2.1 1.8-2.1 3M10 14.1v.1"),
+                )
+            FormIcon.CODES ->
+                listOf(
+                    MarkShape.Line(rect(3f, 4f, 14f, 12f, 2f)),
+                    MarkShape.Line("M6.5 8h7M6.5 12h4"),
+                )
+            FormIcon.PLUS -> listOf(MarkShape.Line("M10 4.5v11M4.5 10h11"))
+            // The web form fills these three dots rather than stroking them.
+            FormIcon.MORE ->
+                listOf(
+                    MarkShape.Dot(5f, 10f, 1.5f),
+                    MarkShape.Dot(10f, 10f, 1.5f),
+                    MarkShape.Dot(15f, 10f, 1.5f),
+                )
             FormIcon.SIGN_OUT ->
                 listOf(
                     MarkShape.Line(
@@ -105,6 +132,16 @@ internal object FormIcons {
                     )
                 )
         }
+
+    /** The shield the security icons share. */
+    private const val SHIELD_OUTLINE: String =
+        "M10 2.8l6 2.3v4.4c0 3.8-2.6 6.4-6 7.7-3.4-1.3-6-3.9-6-7.7V5.1z"
+
+    /**
+     * The chevron that points onward along the line, turned around in a right-to-left language
+     * (`chevron`).
+     */
+    val CHEVRON_FORWARD: List<MarkShape> = listOf(MarkShape.Line("M8 5l5 5-5 5"))
 
     /** The chevron that ends a dropdown (`chevronDown`). */
     val CHEVRON_DOWN: List<MarkShape> = listOf(MarkShape.Line("M5.5 8l4.5 4.5L14.5 8"))

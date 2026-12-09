@@ -168,20 +168,53 @@ internal fun BlockView(block: Block, context: BlockContext) {
         is Block.Group -> GroupView(block.group, context)
         is Block.Step -> StepView(block.number, block.title, context)
         is Block.Notice -> NoticeView(block.message, context)
+        is Block.Section -> SectionBlockView(block.section, context)
+        is Block.Rows -> RowsBlockView(context.theme, block.rows, context.perform)
+        is Block.EmptyState -> EmptyStateBlockView(context.theme, block.empty, context.perform)
+        is Block.SaveBar -> SaveBarBlockView(context.theme, block.bar, context.perform)
+        is Block.Detail -> DetailLineView(context.theme, block.text)
+        is Block.Fieldset -> FieldsetBlockView(block.fieldset, context)
+        is Block.Radios -> RadioChoicesBlockView(context.theme, block.radios, context.perform)
+        is Block.Choice -> ChoiceCardView(context.theme, block.choice, context.perform)
+        is Block.Hint -> HintText(context.theme, block.text)
+        is Block.Body -> BlockColumn(block.blocks, context)
     }
 }
 
-/** Blocks in a column, the theme's field gap between them. */
+/**
+ * Blocks in a column, the theme's field gap between them, with the margins the stylesheet adds to a
+ * kind: a section's (`.hp-section{margin-top:24px}`) and the save bar's
+ * (`.hp-save-bar{margin-top:24px}`) even as the first block, and a section detail's
+ * (`.hp-section__detail{margin-top:4px}`) after another.
+ *
+ * @param onCard the column is a section standing straight on the card, whose own margin the part's
+ *   gap already is.
+ */
 @Composable
-internal fun BlockColumn(blocks: List<Block>, context: BlockContext) {
-    val gap = context.theme.metrics.spacing.fieldGap.dp
+internal fun BlockColumn(blocks: List<Block>, context: BlockContext, onCard: Boolean = false) {
+    val gap = context.theme.metrics.spacing.fieldGap.toFloat()
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-        for (block in blocks) {
-            BlockView(block, context)
+    Column(Modifier.fillMaxWidth()) {
+        blocks.forEachIndexed { index, block ->
+            val top =
+                when {
+                    index == 0 -> if (onCard) 0f else lead(block)
+                    block is Block.Detail -> gap + Stylesheet.Section.DETAIL_GAP
+                    else -> gap + lead(block)
+                }
+
+            Box(Modifier.fillMaxWidth().padding(top = top.dp)) { BlockView(block, context) }
         }
     }
 }
+
+/** The margin a block's kind keeps above it even as a column's first block. */
+private fun lead(block: Block): Float =
+    when (block) {
+        is Block.Section -> Stylesheet.Section.MARGIN_TOP
+        is Block.SaveBar -> Stylesheet.SaveBar.MARGIN_TOP
+        else -> 0f
+    }
 
 // Fields
 
@@ -233,6 +266,8 @@ internal fun FieldView(
     context: BlockContext,
     count: CharacterCount? = null,
     longText: Boolean = false,
+    /** What a read-only field shows in place of what is typed. */
+    shown: String? = null,
 ) {
     val theme = context.theme
     val fields = theme.metrics.fields
@@ -241,7 +276,7 @@ internal fun FieldView(
     val input = input(block.role)
     val requester = context.focus[block.key]
     val next = context.next[block]
-    val value = context.fields[block.key]
+    val value = shown ?: context.fields[block.key]
     // The field's own text, kept in step with the model both ways: what the person types is
     // edited into the model, and only what the model changes for a reason of its own (a screen
     // drawn anew forgets a password) is set into the field, never an echo of what it sent.
@@ -259,7 +294,11 @@ internal fun FieldView(
         snapshotFlow { state.text.toString() }
             .collect {
                 echo.sent(it)
-                edit(block.key, it)
+
+                // A read-only field shows a value and takes nothing.
+                if (!block.readOnly) {
+                    edit(block.key, it)
+                }
             }
     }
     val enabled = !block.disabled && !block.readOnly
@@ -272,7 +311,7 @@ internal fun FieldView(
         theme
             .body(
                 size,
-                theme.colors.text,
+                if (block.readOnly) theme.colors.textSecondary else theme.colors.text,
                 family = if (code) FontFamily.Monospace else theme.bodyFont,
                 lineHeight = Stylesheet.NATURAL_LINE_HEIGHT,
             )
@@ -452,6 +491,8 @@ internal fun FieldView(
                 style = theme.body(fields.hintFontSize, theme.colors.textMuted),
             )
         }
+
+        block.locked?.let { LockedLine(theme, it, Modifier.padding(top = fields.hintGap.dp)) }
 
         block.under?.let {
             Row(
@@ -648,6 +689,10 @@ internal fun ButtonView(
     block: ButtonBlock,
     perform: (FormAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** Drawn small, as wide as its words (`.hp-button--small`). */
+    small: Boolean = false,
+    /** A small button that runs the full width, as on a narrow screen. */
+    stretched: Boolean = false,
 ) {
     val buttons = theme.metrics.buttons
     val colors = theme.colors
@@ -674,15 +719,26 @@ internal fun ButtonView(
                     colors.text,
                     if (pressed) colors.textSecondary else colors.fieldBorder,
                 )
+            ButtonStyle.DANGER -> Triple(colors.dangerButton, colors.dangerButtonText, null)
+            ButtonStyle.DANGER_OUTLINE ->
+                Triple(
+                    if (pressed) colors.red.tint else Color.Transparent,
+                    colors.error,
+                    colors.red.line,
+                )
         }
+    val fontSize = if (small) Stylesheet.SmallButton.FONT_SIZE.toDouble() else buttons.fontSize
     val shape = RoundedCornerShape(theme.radius.control.dp)
     val spoken =
         if (block.busy) block.busyLabel ?: block.accessibilityLabel else block.accessibilityLabel
 
     Box(
         modifier
-            .fillMaxWidth()
-            .heightIn(min = scaled(buttons.height))
+            .then(if (small && !stretched) Modifier else Modifier.fillMaxWidth())
+            .heightIn(
+                min =
+                    if (small) scaled(Stylesheet.SmallButton.MIN_HEIGHT) else scaled(buttons.height)
+            )
             .alpha(if (inactive) Stylesheet.Button.DISABLED_OPACITY else Stylesheet.OPAQUE)
             .background(fill, shape)
             .then(
@@ -704,7 +760,13 @@ internal fun ButtonView(
                     disabled()
                 }
             }
-            .padding(horizontal = buttons.paddingInline.dp, vertical = buttons.paddingBlock.dp),
+            .padding(
+                horizontal =
+                    if (small) Stylesheet.SmallButton.PADDING_INLINE.dp
+                    else buttons.paddingInline.dp,
+                vertical =
+                    if (small) Stylesheet.SmallButton.PADDING_BLOCK.dp else buttons.paddingBlock.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         val words = { label: String, lineHeight: Double ->
@@ -713,7 +775,7 @@ internal fun ButtonView(
                     label,
                     style =
                         theme
-                            .body(buttons.fontSize, text, buttons.fontWeight, lineHeight)
+                            .body(fontSize, text, buttons.fontWeight, lineHeight)
                             .copy(textAlign = TextAlign.Center),
                 )
             }

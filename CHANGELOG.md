@@ -30,6 +30,23 @@ Each released version's section is the body of its GitHub Release, verbatim.
   or invitation link the app was opened from. `CanopyFormAppearance` lays the
   app's colors, corner radius, fonts and logo over the Environment's look. An
   app that installs only the SDK resolves no Compose.
+- The Embedded Account Form in `com.canopy-io:canopy-android-ui`: the signed-in
+  person's security settings and profile, drawn in Jetpack Compose over the
+  same `CanopyDirectClient`, in the Environment's look and the account form's
+  wording. `CanopyAccount` is the composable and `CanopyAccountView` the same
+  form as an Android view. It changes the password or sets a first one,
+  changes the address with a code sent to the new one, adds and removes an
+  authenticator app (opened on the device, or its key copied), a security key
+  and a passkey to sign in with, makes new recovery codes with Copy and Save or
+  share, signs out other sessions or everywhere, stops trusting devices, links
+  and unlinks social accounts in a Custom Tab, and edits the profile fields the
+  person may change, saving with the profile's version so a change made
+  elsewhere is shown rather than overwritten. Proving who you are again
+  happens inside the form. `CanopyAccountOptions` sets the language, the
+  screen it opens on (`CanopyAccountStart`), the `returnUrl` for linking and
+  `onScreenChange`; `CanopyAccountOutcome` tells the app when the session
+  ended or the person signed out everywhere. It keeps its place through
+  rotation and, after the process is ended, opens on the tab it was on.
 - `CanopyDirectClient`: signs a person in from a form your app draws itself,
   through Canopy's Direct API, with an Environment's publishable key marked
   native. It covers signing in with a password, an emailed code or an SSO

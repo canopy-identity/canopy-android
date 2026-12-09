@@ -32,6 +32,25 @@ internal data class LocalizedField(
         get() = isBuiltIn || personCanSee
 
     companion object {
+        /**
+         * A name as the profile asks it: required only where the Environment's list holds it so.
+         */
+        fun name(key: String, list: List<SignupField>): LocalizedField =
+            LocalizedField(
+                key = key,
+                type = SignupField.Type.BUILT_IN,
+                required = list.any { it.key == key && it.required },
+                personCanSee = true,
+                personCanEdit = true,
+                maxLength = null,
+                min = null,
+                max = null,
+                label = "",
+                helpText = null,
+                patternMessage = null,
+                choices = emptyList(),
+            )
+
         fun of(field: SignupField, words: Words): LocalizedField {
             val prefix = "signupFields.${field.key}"
             val own = { key: String, fallback: String ->
@@ -79,6 +98,8 @@ internal data class AskedFields(
     val summary: ErrorSummaryBlock?,
     /** The refused fields, in the list's order. */
     val refused: List<FieldKey>,
+    /** The refused fields as the list of them names each. */
+    val refusedItems: List<ErrorSummaryBlock.Item> = emptyList(),
     /** A refusal named a field this form does not draw. */
     val stray: Boolean,
     /** The first field that takes typing, which the form opens on. */
@@ -102,7 +123,7 @@ internal data class AskedFields(
  * @param confirm the page's field that takes the password again, drawn after it.
  * @param submit the action of the form the fields are in, which checks them.
  */
-internal fun Screens.askFields(
+internal fun Describing.askFields(
     list: List<SignupField>,
     problems: List<SignupFieldProblem>,
     first: String,
@@ -111,8 +132,39 @@ internal fun Screens.askFields(
     password: FieldBlock?,
     confirm: FieldBlock? = null,
     submit: FormAction,
+): AskedFields =
+    askFields(
+        localized = list.map { LocalizedField.of(it, words) },
+        problems = problems,
+        first = first,
+        last = last,
+        email = email,
+        password = password,
+        confirm = confirm,
+        submit = submit,
+    )
+
+/**
+ * The fields of `localized` a form asks, as [askFields] draws them.
+ *
+ * @param locked the line under a field the person sees and may not change; with one, such a field
+ *   is drawn read-only, showing its answer in `values`.
+ * @param values the answers a read-only field shows, by key, as the controls hold them.
+ * @param nameMaxLength the most characters a name takes.
+ */
+internal fun Describing.askFields(
+    localized: List<LocalizedField>,
+    problems: List<SignupFieldProblem>,
+    first: String,
+    last: String,
+    email: FieldBlock? = null,
+    password: FieldBlock? = null,
+    confirm: FieldBlock? = null,
+    submit: FormAction? = null,
+    locked: String? = null,
+    values: Map<String, String> = emptyMap(),
+    nameMaxLength: Int? = null,
 ): AskedFields {
-    val localized = list.map { LocalizedField.of(it, words) }
     val errors = mutableMapOf<String, String>()
 
     for (problem in problems) {
@@ -153,11 +205,17 @@ internal fun Screens.askFields(
             continue
         }
 
-        val made = control(asked, errors[asked.key], first, last, submit)
+        var made = control(asked, errors[asked.key], first, last, submit)
+
+        if (asked.isBuiltIn) {
+            made = made.copy(maxLength = nameMaxLength)
+        } else if (locked != null && !asked.personCanEdit) {
+            made = lockedControl(made, asked, values[asked.key] ?: "", locked)
+        }
 
         drawn += asked.key to Block.SignupField(made)
 
-        if (made.control != SignupFieldBlock.Control.Checkbox) {
+        if (made.control != SignupFieldBlock.Control.Checkbox && !made.readOnly) {
             opening = opening ?: made.key
         }
 
@@ -177,18 +235,19 @@ internal fun Screens.askFields(
             if (refused.size > 1) ErrorSummaryBlock(t(WordingKey.FIELDS_SUMMARY), refused)
             else null,
         refused = refused.map { it.field },
+        refusedItems = refused,
         stray = problems.any { it.key !in errors },
         opening = opening,
     )
 }
 
 /** One field as the control its type takes; a name as a text field. */
-private fun Screens.control(
+private fun Describing.control(
     asked: LocalizedField,
     error: String?,
     first: String,
     last: String,
-    submit: FormAction,
+    submit: FormAction?,
 ): SignupFieldBlock {
     val optional = if (asked.required) null else t(WordingKey.COMMON_OPTIONAL)
 
@@ -266,6 +325,56 @@ private fun Screens.control(
     }
 }
 
+/**
+ * A field the person sees and may not change: its answer read-only, with the line saying who may
+ * change it, required of nobody; a choice shows as the words it is offered under.
+ */
+private fun lockedControl(
+    made: SignupFieldBlock,
+    asked: LocalizedField,
+    value: String,
+    locked: String,
+): SignupFieldBlock {
+    val dropdown = made.control is SignupFieldBlock.Control.Dropdown
+    val held =
+        made.copy(
+            readOnly = true,
+            locked = locked,
+            optional = null,
+            required = false,
+            error = null,
+            count = null,
+            note = null,
+            shown =
+                if (dropdown) asked.choices.firstOrNull { it.value == value }?.label ?: value
+                else value,
+            accessibilityLabel =
+                if (asked.type == SignupField.Type.CHECKBOX) labelText(asked.label)
+                else asked.label,
+            accessibilityHint = Screens.described(asked.helpText, locked),
+        )
+
+    // A choice shows as words in a field, as the web form draws it read-only.
+    return if (dropdown) {
+        held.copy(control = SignupFieldBlock.Control.Text, role = FieldRole.TEXT)
+    } else {
+        held
+    }
+}
+
+/** A name read-only, as the profile shows a name the person may not change. */
+internal fun readOnlyName(key: FieldKey, label: String, value: String): SignupFieldBlock =
+    SignupFieldBlock(
+        key = key,
+        role = if (key == FieldKey.FIRST_NAME) FieldRole.GIVEN_NAME else FieldRole.FAMILY_NAME,
+        control = SignupFieldBlock.Control.Text,
+        label = label,
+        required = false,
+        readOnly = true,
+        shown = value,
+        accessibilityLabel = label,
+    )
+
 /** The drawn fields, the two names sharing a row where one follows the other. */
 private fun paired(drawn: List<Pair<String, Block>>): List<Block> {
     val names = setOf("first_name", "last_name")
@@ -296,7 +405,10 @@ private fun paired(drawn: List<Pair<String, Block>>): List<Block> {
  * What a refused field says beside it, each refusal code in its own words. A pattern the customer
  * wrote a sentence for says theirs.
  */
-internal fun Screens.signupProblemText(asked: LocalizedField, problem: SignupFieldProblem): String {
+internal fun Describing.signupProblemText(
+    asked: LocalizedField,
+    problem: SignupFieldProblem,
+): String {
     val formats = ValueFormats(words.text.language)
     val custom = !asked.isBuiltIn
 
@@ -351,7 +463,7 @@ internal fun Screens.signupProblemText(asked: LocalizedField, problem: SignupFie
 }
 
 /** The line under a number field that states its range, where it has one. */
-internal fun Screens.signupRangeText(asked: LocalizedField): String? {
+internal fun Describing.signupRangeText(asked: LocalizedField): String? {
     val formats = ValueFormats(words.text.language)
     val min = asked.min
     val max = asked.max

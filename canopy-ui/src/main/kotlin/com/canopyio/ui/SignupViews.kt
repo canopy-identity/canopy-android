@@ -1,9 +1,5 @@
 package com.canopyio.ui
 
-import android.view.ContextThemeWrapper
-import android.view.Gravity
-import android.view.View
-import android.widget.PopupMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -59,7 +56,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * One of the Environment's sign-up fields, drawn as its control: a line or a number as a text
@@ -70,13 +66,30 @@ internal fun SignupFieldView(block: SignupFieldBlock, context: BlockContext) {
     when (val control = block.control) {
         SignupFieldBlock.Control.Text,
         SignupFieldBlock.Control.Number ->
-            FieldView(block.asField, code = false, context, count = block.count)
+            FieldView(
+                block.asField,
+                code = false,
+                context,
+                count = block.count,
+                shown = shown(block),
+            )
         SignupFieldBlock.Control.LongText ->
-            FieldView(block.asField, code = false, context, count = block.count, longText = true)
+            FieldView(
+                block.asField,
+                code = false,
+                context,
+                count = block.count,
+                longText = true,
+                shown = shown(block),
+            )
         is SignupFieldBlock.Control.Dropdown -> ChoiceView(block, control, context)
         SignupFieldBlock.Control.Checkbox -> CheckboxView(block, context)
     }
 }
+
+/** What a read-only field shows: its answer, never what is typed. */
+private fun shown(block: SignupFieldBlock): String? =
+    if (block.readOnly) block.shown ?: "" else null
 
 /** The field a line, a number or several lines are drawn as. */
 internal val SignupFieldBlock.asField: FieldBlock
@@ -89,7 +102,10 @@ internal val SignupFieldBlock.asField: FieldBlock
             note = note,
             error = error,
             optional = optional,
+            readOnly = readOnly,
             disabled = disabled,
+            maxLength = maxLength,
+            locked = locked,
             submit = submit,
             accessibilityLabel = accessibilityLabel,
             accessibilityHint = accessibilityHint,
@@ -129,7 +145,7 @@ internal fun PairView(block: Block.Pair, context: BlockContext) {
 
 /**
  * A dropdown in a field's frame (`selectField`): the choice made, or the placeholder in the muted
- * color, with the chevron on the end side. Pressing it lists the choices in Android's own menu.
+ * color, with the chevron on the end side. Pressing it lists the choices in the form's own menu.
  */
 @Composable
 private fun ChoiceView(
@@ -143,29 +159,11 @@ private fun ChoiceView(
     val chosen = control.choices.firstOrNull { it.value == value }
     val shown = chosen?.label ?: control.placeholder
     var focused by remember { mutableStateOf(false) }
-    var anchor by remember { mutableStateOf<View?>(null) }
-    val dark = theme.dark
-    val open = {
-        anchor?.let { view ->
-            val themed =
-                ContextThemeWrapper(
-                    view.context,
-                    if (dark) android.R.style.Theme_DeviceDefault
-                    else android.R.style.Theme_DeviceDefault_Light,
-                )
-            val menu = PopupMenu(themed, view, Gravity.START)
-
-            control.choices.forEachIndexed { index, choice ->
-                menu.menu.add(0, index, index, choice.label)
-            }
-            menu.setOnMenuItemClickListener { item ->
-                context.edit(block.key, control.choices[item.itemId].value)
-                true
-            }
-            menu.show()
-        }
-        Unit
-    }
+    var listed by remember { mutableStateOf(false) }
+    var boxWidth by remember { mutableStateOf(0) }
+    val safe = FormMenu.safeArea()
+    val density = LocalDensity.current
+    val open = { listed = true }
     val relocation = remember { BringIntoViewRequester() }
 
     LaunchedEffect(focused, block.error) {
@@ -188,6 +186,7 @@ private fun ChoiceView(
                 Modifier.padding(top = fields.labelGap.dp)
                     .focusRequester(context.focus[block.key])
                     .onFocusChanged { focused = it.isFocused }
+                    .onSizeChanged { boxWidth = it.width }
                     .clickable(enabled = !block.disabled, role = Role.DropdownList) { open() }
                     .clearAndSetSemantics {
                         contentDescription = block.accessibilityLabel
@@ -204,11 +203,21 @@ private fun ChoiceView(
                         }
                     },
         ) {
-            // The menu opens from the box's start edge, under it.
-            AndroidView(
-                factory = { View(it).also { view -> anchor = view } },
-                Modifier.matchParentSize(),
-            )
+            // The list opens under the box, from its start edge and as wide as it.
+            if (listed) {
+                FormMenu.Panel(
+                    theme,
+                    block.label,
+                    control.choices.map { FormMenu.Item(it.label) },
+                    FormMenu.Edge.START,
+                    safe,
+                    width = with(density) { boxWidth.toDp() },
+                    dismiss = { listed = false },
+                ) {
+                    context.edit(block.key, control.choices[it].value)
+                }
+            }
+
             Row(
                 Modifier.fillMaxWidth()
                     .padding(
@@ -254,10 +263,12 @@ private fun CheckboxView(block: SignupFieldBlock, context: BlockContext) {
     val theme = context.theme
     val checkbox = theme.metrics.checkbox
     val colors = theme.colors
-    val checked = context.fields.checked(block.key)
+    val checked =
+        if (block.readOnly) block.shown == FormFields.TICKED else context.fields.checked(block.key)
     val refused = block.error != null
+    val inactive = block.disabled || block.readOnly
     val toggle = {
-        if (!block.disabled) {
+        if (!inactive) {
             context.edit(block.key, if (checked) "" else FormFields.TICKED)
         }
     }
@@ -284,17 +295,25 @@ private fun CheckboxView(block: SignupFieldBlock, context: BlockContext) {
                     Modifier
                 }
             )
-            .alpha(if (block.disabled) Stylesheet.Button.DISABLED_OPACITY else Stylesheet.OPAQUE)
+            .alpha(
+                if (block.disabled && block.locked == null) Stylesheet.Button.DISABLED_OPACITY
+                else Stylesheet.OPAQUE
+            )
     ) {
         Row(
             Modifier.fillMaxWidth()
                 .focusRequester(context.focus[block.key])
                 .onFocusChanged { focused = it.isFocused }
-                .clickable(enabled = !block.disabled, role = Role.Checkbox) { toggle() }
+                .clickable(enabled = !inactive, role = Role.Checkbox) { toggle() }
                 .semantics(mergeDescendants = true) {
                     contentDescription = block.accessibilityLabel
                     toggleableState = ToggleableState(checked)
                     role = Role.Checkbox
+
+                    if (inactive) {
+                        disabled()
+                    }
+
                     block.error?.let { error(it) }
                     block.accessibilityHint
                         ?.takeIf { block.error == null }
@@ -316,6 +335,37 @@ private fun CheckboxView(block: SignupFieldBlock, context: BlockContext) {
         }
 
         block.error?.let { FieldErrorLine(theme, it) }
+
+        block.locked?.let {
+            LockedLine(
+                theme,
+                it,
+                Modifier.padding(top = theme.metrics.fields.hintGap.dp)
+                    .padding(start = Stylesheet.Locked.CHECKBOX_INSET.dp),
+            )
+        }
+    }
+}
+
+/**
+ * The line under a field the person may not change, saying who may, after the lock
+ * (`.hp-hint.hp-locked`).
+ */
+@Composable
+internal fun LockedLine(theme: ResolvedTheme, text: String, modifier: Modifier = Modifier) {
+    val color = theme.colors.textMuted
+
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Stylesheet.Locked.GAP.dp),
+    ) {
+        StrokedMark(
+            FormIcons.shapes(FormIcon.LOCK),
+            scaled(Stylesheet.Locked.ICON_SIZE),
+            color,
+            Modifier.padding(top = Stylesheet.Locked.ICON_LIFT.dp),
+        )
+        BasicText(text, style = theme.body(theme.metrics.fields.hintFontSize, color))
     }
 }
 

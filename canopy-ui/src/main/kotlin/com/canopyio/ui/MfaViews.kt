@@ -52,8 +52,11 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 /**
- * How an actions row lays out: side by side when every button's words fit its equal share of the
- * width, else one under the other (iOS's `ViewThatFits`, the web's wrapping flex row).
+ * How an actions row lays out (`.hp-actions{display:flex;gap:8px}`, `.hp-actions
+ * .hp-button{flex:1}`): the row never wraps, so the buttons stand side by side in equal shares of
+ * the width with their words wrapping inside them. They stack one under the other only where a
+ * button cannot hold its longest word in its share, as iOS's `ViewThatFits` decides between its row
+ * and its column.
  */
 internal data class ActionsLayout(
     /** The buttons stand side by side. */
@@ -62,12 +65,15 @@ internal data class ActionsLayout(
     val width: Int,
 ) {
     companion object {
-        /** The layout for buttons whose words need `natural` pixels each, in `available` pixels. */
-        fun of(natural: List<Int>, available: Int, gap: Int): ActionsLayout {
-            val count = natural.size.coerceAtLeast(1)
+        /**
+         * The layout for buttons that are at least `narrowest` pixels wide each (their longest word
+         * and their padding), in `available` pixels.
+         */
+        fun of(narrowest: List<Int>, available: Int, gap: Int): ActionsLayout {
+            val count = narrowest.size.coerceAtLeast(1)
             val share = (available - gap * (count - 1)).coerceAtLeast(0) / count
 
-            return if (natural.all { it <= share }) {
+            return if (narrowest.all { it <= share }) {
                 ActionsLayout(inRow = true, width = share)
             } else {
                 ActionsLayout(inRow = false, width = available)
@@ -78,8 +84,8 @@ internal data class ActionsLayout(
 
 /**
  * Buttons of equal weight side by side (`.hp-actions .hp-button{flex:1}`): each an equal share of
- * the width and all of them the height of the tallest, one under the other when the words do not
- * fit side by side.
+ * the width, its words wrapping inside it, and all of them the height of the tallest; one under the
+ * other only when a button's longest word does not fit its share.
  */
 @Composable
 internal fun ActionsView(buttons: List<ButtonBlock>, context: BlockContext) {
@@ -97,7 +103,7 @@ internal fun ActionsView(buttons: List<ButtonBlock>, context: BlockContext) {
         val space = gap.roundToPx()
         val layout =
             ActionsLayout.of(
-                measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) },
+                measurables.map { it.minIntrinsicWidth(Constraints.Infinity) },
                 constraints.maxWidth,
                 space,
             )
