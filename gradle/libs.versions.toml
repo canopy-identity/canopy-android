@@ -28,6 +28,21 @@ coroutines = "1.11.0"
 # 23. Its Play services artifact runs the prompts below Android 14, where the
 # platform has no Credential Manager of its own; keep the two on one version.
 credentials = "1.6.0"
+# Jetpack Compose, for the Embedded Sign-In Form in canopy-ui only: the canopy
+# library never resolves it. A library takes the lowest line that does the
+# job, so an app on a newer Compose keeps its own, and it must not ask an app
+# for a newer compileSdk or Android Gradle plugin than the SDK already does
+# (compileSdk 36). Each Compose AAR states what it asks: 1.12 and 1.13 ask for
+# compileSdk 37 (1.13 for 37.1) and AGP 9.1; the 1.11 line asks for
+# compileSdk 35 and AGP 8.6, so 1.11.4, its newest patch, is the line pinned.
+# The foundation artifact draws the form's text fields, scrolling and
+# clickable rows; ui brings the runtime, ComposeView, text and graphics.
+compose = "1.11.4"
+# AndroidX Lifecycle, for the ViewModel the form keeps across rotation and the
+# SavedStateHandle it keeps across the app's process ending. 2.9.4 is the
+# version Compose 1.11.4 already resolves (its runtime-saveable asks for
+# lifecycle-runtime-compose 2.9.4), so naming it adds no new version.
+lifecycle = "2.9.4"
 junit = "4.13.2"
 # Android ships org.json; the JVM that runs the unit tests does not, and the
 # android.jar the tests compile against has only stubs of it. Tests only.
@@ -39,6 +54,9 @@ androidx-credentials = { module = "androidx.credentials:credentials", version.re
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+androidx-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
+androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
 junit = { module = "junit:junit", version.ref = "junit" }
 org-json = { module = "org.json:json", version.ref = "orgJson" }
 ktfmt = { module = "com.facebook:ktfmt", version.ref = "ktfmt" }
@@ -46,5 +64,6 @@ ktfmt = { module = "com.facebook:ktfmt", version.ref = "ktfmt" }
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

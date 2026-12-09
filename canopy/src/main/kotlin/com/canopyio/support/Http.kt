@@ -178,11 +178,19 @@ internal object HttpReading {
             return null
         }
 
-        return try {
-            RefusalDetails(SignupFieldsRefusalData.fromJson(JSONObject(Json.write(data))).fields)
-        } catch (_: JSONException) {
-            null
+        val fields =
+            try {
+                SignupFieldsRefusalData.fromJson(JSONObject(Json.write(data))).fields
+            } catch (_: JSONException) {
+                null
+            }
+        val effectiveTo = data["effective_to"] as? String
+
+        if (fields == null && effectiveTo == null) {
+            return null
         }
+
+        return RefusalDetails(fields.orEmpty(), effectiveTo)
     }
 
     /**

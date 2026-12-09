@@ -159,14 +159,22 @@ public class RefusalDetails(
      * The sign-up fields refused, in the order Canopy named them: each one's `key`, why it was
      * refused (`code`), the limit it broke where there is one, and a `message` for logs.
      */
-    public val signupFields: List<SignupFieldProblem>
+    public val signupFields: List<SignupFieldProblem>,
+    /**
+     * When the access an invitation offered ended, as an ISO 8601 time, for an invitation refused
+     * with `invite.window_ended`; else `null`.
+     */
+    public val effectiveTo: String? = null,
 ) {
     override fun equals(other: Any?): Boolean =
-        other is RefusalDetails && other.signupFields == signupFields
+        other is RefusalDetails &&
+            other.signupFields == signupFields &&
+            other.effectiveTo == effectiveTo
 
-    override fun hashCode(): Int = signupFields.hashCode()
+    override fun hashCode(): Int = 31 * signupFields.hashCode() + effectiveTo.hashCode()
 
-    override fun toString(): String = "RefusalDetails(signupFields=$signupFields)"
+    override fun toString(): String =
+        "RefusalDetails(signupFields=$signupFields, effectiveTo=$effectiveTo)"
 }
 
 /**

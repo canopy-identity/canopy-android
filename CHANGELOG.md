@@ -11,6 +11,25 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ### Added
 
+- `com.canopy-io:canopy-android-ui`, the Embedded Sign-In Form: a new library,
+  published beside the SDK at the same version, that draws Canopy's sign-in
+  form in Jetpack Compose over a `CanopyDirectClient`, in the Environment's
+  look and wording. `CanopySignIn` is the composable and `CanopySignInView`
+  the same form as an Android view; it signs in with a password, an emailed
+  code, a passkey, single sign-on (with its recovery code) and social
+  providers, signs up with the Environment's own fields, confirms the email
+  address by code or by link, resets a password by emailed code or by link,
+  answers a second factor (an authenticator app's code, an emailed code, a
+  recovery code, or a passkey or security key), sets one up and shows its
+  recovery codes with Copy and Save or share, finishes a profile, and accepts
+  invitations. It follows the device's language, dark theme, font size and
+  TalkBack, keeps its place through rotation, comes back after the process is
+  ended on the screen it was on (never with a password, code, recovery code or
+  token, which are not saved), and reports `CanopySignInOutcome`.
+  `CanopySignInStart.Link` opens it on an email verification, password reset
+  or invitation link the app was opened from. `CanopyFormAppearance` lays the
+  app's colors, corner radius, fonts and logo over the Environment's look. An
+  app that installs only the SDK resolves no Compose.
 - `CanopyDirectClient`: signs a person in from a form your app draws itself,
   through Canopy's Direct API, with an Environment's publishable key marked
   native. It covers signing in with a password, an emailed code or an SSO
@@ -48,8 +67,8 @@ Each released version's section is the body of its GitHub Release, verbatim.
 - `SignupAnswer` answers one of the Environment's own sign-up fields, and
   `CanopyError.signupFieldProblems` names each field a sign-up, profile
   completion or invitation refused.
-- `RefusalDetails`: what a refusal names beyond its code, today the sign-up
-  fields it refused.
+- `RefusalDetails`: what a refusal names beyond its code: the sign-up fields
+  it refused, and `effectiveTo`, when the access an invitation offered ended.
 
 ### Changed
 

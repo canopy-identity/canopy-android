@@ -1,0 +1,529 @@
+package com.canopyio.ui
+
+/**
+ * One screen as the views draw it: what the describers make of the state, the configuration, the
+ * words and what has been typed. Pure data, so a test reads a screen without drawing it.
+ */
+internal data class ScreenContent(
+    val heading: String?,
+    val subtitle: String? = null,
+    /** The line above the heading, such as what an invitation is to. */
+    val context: String? = null,
+    val mark: ScreenMark? = null,
+    val alert: FormMessage? = null,
+    /** The step indicator above the heading. */
+    val progress: StepProgress? = null,
+    /** What takes focus when the screen is drawn. */
+    val focus: FocusTarget? = null,
+    /** The screen's parts, each a column of blocks, with the theme's body gap between them. */
+    val sections: List<List<Block>> = emptyList(),
+    /** The Cancel control, when the app asked for one. */
+    val cancel: LinkBlock? = null,
+    val footer: FormFooter? = null,
+) {
+    /** The parts drawn, with Cancel as a part of its own under them. */
+    val drawnSections: List<List<Block>>
+        get() =
+            sections.filter { it.isNotEmpty() } +
+                listOfNotNull(cancel?.let { listOf(Block.Links(listOf(it))) })
+
+    /** Every block on the screen, those inside a disclosure and both halves of a pair included. */
+    val blocks: List<Block>
+        get() = flattened(sections.flatten())
+
+    companion object {
+        fun flattened(blocks: List<Block>): List<Block> = blocks.flatMap { block ->
+            when (block) {
+                is Block.Disclosure -> listOf(block) + flattened(block.blocks)
+                // A group only spaces what it holds.
+                is Block.Group -> flattened(block.group.blocks)
+                is Block.Pair ->
+                    listOf(Block.SignupField(block.start), Block.SignupField(block.end))
+                else -> listOf(block)
+            }
+        }
+    }
+}
+
+/** An icon the form draws, from the web form's set. */
+internal enum class FormIcon {
+    ERROR,
+    SUCCESS,
+    WARNING,
+    KEY,
+    BACK,
+    MAIL,
+    LOCK,
+    CLOCK,
+    USER,
+    /** Single sign-on. */
+    SSO,
+    SIGN_OUT,
+    /** The authenticator app on a phone. */
+    PHONE,
+    COPY,
+    /** Saving or sharing, as the system's share control shows it. */
+    SHARE,
+}
+
+/** The mark above a heading. */
+internal data class ScreenMark(val icon: FormIcon, val tone: Tone? = null) {
+    enum class Tone {
+        QUIET,
+        SUCCESS,
+    }
+}
+
+/** Where the person is in a run of steps. */
+internal data class StepProgress(
+    val steps: List<Step>,
+    /** The count shown beside the bar ("Step 2 of 3"). */
+    val count: String,
+    /** What a screen reader calls the indicator ("Progress"). */
+    val accessibilityLabel: String,
+) {
+    /** One step's name and where it stands. */
+    data class Step(
+        val title: String,
+        val status: Status,
+        /** The name a screen reader hears: a finished step says it is done. */
+        val accessibilityLabel: String,
+    ) {
+        enum class Status {
+            DONE,
+            CURRENT,
+            UPCOMING,
+        }
+    }
+}
+
+/** What takes focus when a screen is drawn. */
+internal sealed class FocusTarget {
+    data class Field(val key: FieldKey) : FocusTarget()
+
+    data class Button(val action: FormAction) : FocusTarget()
+
+    /** The list of refused fields. */
+    data object ErrorSummary : FocusTarget()
+}
+
+/** A field, by what it holds. */
+internal sealed class FieldKey {
+    data object Email : FieldKey()
+
+    data object Password : FieldKey()
+
+    data object ConfirmPassword : FieldKey()
+
+    data object Code : FieldKey()
+
+    data object FirstName : FieldKey()
+
+    data object LastName : FieldKey()
+
+    /** The name a second factor being set up is given. */
+    data object FactorLabel : FieldKey()
+
+    /** The box that says the recovery codes were saved. */
+    data object Acknowledgement : FieldKey()
+
+    /** "Remember this device". */
+    data object RememberDevice : FieldKey()
+
+    /** One of the Environment's own sign-up fields, by key. */
+    data class Profile(val key: String) : FieldKey()
+
+    companion object {
+        val EMAIL: FieldKey = Email
+        val PASSWORD: FieldKey = Password
+        val CONFIRM_PASSWORD: FieldKey = ConfirmPassword
+        val CODE: FieldKey = Code
+        val FIRST_NAME: FieldKey = FirstName
+        val LAST_NAME: FieldKey = LastName
+        val FACTOR_LABEL: FieldKey = FactorLabel
+        val ACKNOWLEDGEMENT: FieldKey = Acknowledgement
+        val REMEMBER_DEVICE: FieldKey = RememberDevice
+    }
+}
+
+/** What a field takes: its keyboard, the autofill it asks for, and whether it is hidden. */
+internal enum class FieldRole {
+    /** The address that names the account: autofill's username. */
+    USERNAME,
+    EMAIL,
+    CURRENT_PASSWORD,
+    NEW_PASSWORD,
+    ONE_TIME_CODE,
+    RECOVERY_CODE,
+    GIVEN_NAME,
+    FAMILY_NAME,
+    /** One line of text. */
+    TEXT,
+    /** Several lines of text. */
+    LONG_TEXT,
+    NUMBER,
+    /** One of a list of choices. */
+    CHOICE,
+    /** A box to tick. */
+    CHECK;
+
+    /** Hidden as typed, with a control that shows it. */
+    val secure: Boolean
+        get() = this == CURRENT_PASSWORD || this == NEW_PASSWORD
+
+    /** Checked as an address before anything is sent. */
+    val isAddress: Boolean
+        get() = this == USERNAME || this == EMAIL
+}
+
+/** The most characters a field takes: the line stating it, which the field turns into a count. */
+internal data class CharacterCount(val max: Int, val limit: String)
+
+/** The Show and Hide control of a hidden field. */
+internal data class RevealControl(val show: String, val hide: String)
+
+/** A text field. */
+internal data class FieldBlock(
+    val key: FieldKey,
+    val role: FieldRole,
+    val label: String,
+    val placeholder: String? = null,
+    val hint: String? = null,
+    val note: String? = null,
+    val error: String? = null,
+    val optional: String? = null,
+    val readOnly: Boolean = false,
+    val disabled: Boolean = false,
+    val maxLength: Int? = null,
+    val reveal: RevealControl? = null,
+    /** The link drawn under the field, such as "Forgot password?". */
+    val under: LinkBlock? = null,
+    /** The action the keyboard's return key runs, and whose checks this field takes part in. */
+    val submit: FormAction? = null,
+    val accessibilityLabel: String,
+    val accessibilityHint: String? = null,
+)
+
+/** How a button is drawn. */
+internal enum class ButtonStyle {
+    PRIMARY,
+    SECONDARY,
+    SOCIAL,
+}
+
+/** The mark a passkey or provider button leads with. */
+internal enum class ProviderMark {
+    PASSKEY,
+    GOOGLE,
+    GITHUB,
+    MICROSOFT,
+    APPLE,
+    GENERIC,
+}
+
+/** A button. */
+internal data class ButtonBlock(
+    val label: String,
+    val action: FormAction,
+    val style: ButtonStyle,
+    /** The screen's main action, which fills the card's width. */
+    val isMain: Boolean,
+    val mark: ProviderMark? = null,
+    /** The icon before the label, such as on Sign out. */
+    val icon: FormIcon? = null,
+    val busy: Boolean = false,
+    /** What the button says while it is busy, beyond its spinner. */
+    val busyLabel: String? = null,
+    val disabled: Boolean = false,
+    /** What the button says for a moment after it did its work, such as Copied. */
+    val doneLabel: String? = null,
+    val accessibilityLabel: String,
+)
+
+/** A link that runs an action in the form. */
+internal data class LinkBlock(
+    val label: String,
+    val action: FormAction,
+    val back: Boolean = false,
+    val accessibilityLabel: String,
+)
+
+/** A line of text with a link at its end. */
+internal data class FootnoteBlock(val text: String, val link: LinkBlock)
+
+/** The passkey and provider buttons, read as one group. */
+internal data class ProvidersBlock(val buttons: List<ButtonBlock>, val accessibilityLabel: String)
+
+/** Read-only label and value rows, such as what an invitation offers. */
+internal data class SummaryBlock(val items: List<Item>, val accessibilityLabel: String) {
+    data class Item(val term: String, val value: String)
+}
+
+/** Who is signed in, as a boxed line. */
+internal data class WhoLineBlock(
+    val text: String,
+    val icon: FormIcon,
+    /** The right person, in the success tone. */
+    val ok: Boolean,
+    /** The link at the end of the line, such as Sign out. */
+    val link: LinkBlock? = null,
+)
+
+/**
+ * The list of refused fields above a form, when more than one is: each moves focus to its field.
+ */
+internal data class ErrorSummaryBlock(val title: String, val items: List<Item>) {
+    data class Item(val text: String, val field: FieldKey)
+}
+
+/** A choice in a dropdown. */
+internal data class ChoiceOption(val value: String, val label: String)
+
+/** One of the Environment's sign-up fields, or a name it asks for. */
+internal data class SignupFieldBlock(
+    val key: FieldKey,
+    val role: FieldRole,
+    val control: Control,
+    /** The label; a checkbox's may hold `[words](https://address)` links. */
+    val label: String,
+    val hint: String? = null,
+    /** The line under the field, such as a number's range. */
+    val note: String? = null,
+    val error: String? = null,
+    val optional: String? = null,
+    val required: Boolean,
+    val disabled: Boolean = false,
+    val count: CharacterCount? = null,
+    /** What Return does on this field: the action of the form it is in. */
+    val submit: FormAction? = null,
+    val accessibilityLabel: String,
+    val accessibilityHint: String? = null,
+) {
+    /** The control the field is drawn as. */
+    sealed class Control {
+        data object Text : Control()
+
+        data object LongText : Control()
+
+        data object Number : Control()
+
+        data class Dropdown(val choices: List<ChoiceOption>, val placeholder: String) : Control()
+
+        data object Checkbox : Control()
+    }
+}
+
+/** One way to answer a challenge or set up a factor, among several. */
+internal data class MethodRow(
+    val title: String,
+    val detail: String,
+    val icon: FormIcon,
+    val selected: Boolean,
+    val action: FormAction,
+)
+
+/** The ways to answer a challenge or set up a factor, as one group. */
+internal data class MethodRowsBlock(val rows: List<MethodRow>, val accessibilityLabel: String)
+
+/** A value shown in full with a Copy control. */
+internal data class CopyBoxBlock(
+    val value: String,
+    val copy: String,
+    val copied: String,
+    /** The line that names the value above it (`.hp-label`), if any. */
+    val label: String? = null,
+)
+
+/** Codes shown in a grid, such as recovery codes. */
+internal data class CodeGridBlock(val codes: List<String>, val accessibilityLabel: String)
+
+/**
+ * Blocks that belong together inside a form, as `.hp-group` holds one numbered step: closer to each
+ * other than to the blocks around them, and below a rule when another group comes before.
+ */
+internal data class GroupBlock(
+    val blocks: List<Block>,
+    /** Another group stands right before this one. */
+    val ruled: Boolean,
+)
+
+/** A part that opens and closes. */
+internal data class DisclosureBlock(
+    val title: String,
+    val isOpen: Boolean,
+    val toggle: FormAction,
+    val blocks: List<Block>,
+)
+
+/** One thing a screen draws. */
+internal sealed class Block {
+    data class Field(val field: FieldBlock) : Block()
+
+    /** A field that takes a code, set in the code font. */
+    data class CodeField(val field: FieldBlock) : Block()
+
+    data class Button(val button: ButtonBlock) : Block()
+
+    data class Links(val links: List<LinkBlock>) : Block()
+
+    /** The "or" between two ways in. */
+    data class Divider(val text: String) : Block()
+
+    data class Providers(val providers: ProvidersBlock) : Block()
+
+    data class Footnote(val footnote: FootnoteBlock) : Block()
+
+    data class Paragraph(val text: String) : Block()
+
+    data class Summary(val summary: SummaryBlock) : Block()
+
+    data class WhoLine(val who: WhoLineBlock) : Block()
+
+    /** A statement the reader agrees to by acting. */
+    data class Consent(val text: String) : Block()
+
+    data class ErrorSummary(val summary: ErrorSummaryBlock) : Block()
+
+    data class SignupField(val field: SignupFieldBlock) : Block()
+
+    /** Two fields side by side, such as first and last name. */
+    data class Pair(val start: SignupFieldBlock, val end: SignupFieldBlock) : Block()
+
+    /** Buttons of equal weight side by side, such as Copy and Save or share. */
+    data class Actions(val buttons: List<ButtonBlock>) : Block()
+
+    data class MethodRows(val rows: MethodRowsBlock) : Block()
+
+    data class CopyBox(val box: CopyBoxBlock) : Block()
+
+    data class CodeGrid(val grid: CodeGridBlock) : Block()
+
+    data class Group(val group: GroupBlock) : Block()
+
+    /** A numbered step's heading ("1 Add"). */
+    data class Step(val number: Int, val title: String) : Block()
+
+    /** A message inside the form rather than in the screen's alert slot. */
+    data class Notice(val message: FormMessage) : Block()
+
+    data class Disclosure(val disclosure: DisclosureBlock) : Block() {
+        val blocks: List<Block>
+            get() = disclosure.blocks
+    }
+}
+
+/** What a control does when pressed. */
+internal sealed class FormAction {
+    // Moving between screens
+    data object OpenSignIn : FormAction()
+
+    data object OpenSignUp : FormAction()
+
+    data class ShowLogin(val view: LoginView) : FormAction()
+
+    data object ShowForgotPassword : FormAction()
+
+    data object UseDifferentEmail : FormAction()
+
+    data object ChangeEmailForCode : FormAction()
+
+    data object ToggleSsoRecovery : FormAction()
+
+    /** Move to a field, from the list of refused fields. */
+    data class Focus(val key: FieldKey) : FormAction()
+
+    /** The email field lost focus: look up the ways its organization allows. */
+    data object LeftEmail : FormAction()
+
+    data object Cancel : FormAction()
+
+    data object RetryLoad : FormAction()
+
+    // Signing in
+    data object SignInWithPassword : FormAction()
+
+    data object RequestCode : FormAction()
+
+    data object ResendCode : FormAction()
+
+    data object SubmitCode : FormAction()
+
+    data object ContinueWithSso : FormAction()
+
+    data object SignInWithSsoRecoveryCode : FormAction()
+
+    data object SignInWithPasskey : FormAction()
+
+    data class SignInWithProvider(val slug: String) : FormAction()
+
+    // Signing up and verifying an address
+    data object SubmitSignUp : FormAction()
+
+    data object VerifyEmailCode : FormAction()
+
+    data object ResendVerificationCode : FormAction()
+
+    data object VerifyEmailLink : FormAction()
+
+    data object ResendVerificationLink : FormAction()
+
+    // Resetting a password
+    data object RequestPasswordReset : FormAction()
+
+    data object ResendPasswordResetCode : FormAction()
+
+    data object ResetPasswordWithCode : FormAction()
+
+    data object ResetPasswordWithLink : FormAction()
+
+    // The second factor
+    /** Show another factor's panel on the challenge. */
+    data class ChooseFactor(val factor: MfaFactor) : FormAction()
+
+    data object VerifyMfaCode : FormAction()
+
+    data object SendMfaEmailCode : FormAction()
+
+    data object ResendMfaEmailCode : FormAction()
+
+    /** Answer the challenge with a security key or passkey, through Credential Manager. */
+    data object VerifyMfaWebAuthn : FormAction()
+
+    /** Show the other way to set up a factor. */
+    data class ChooseEnrollFactor(val factor: MfaEnrollmentFactor) : FormAction()
+
+    /** Open the authenticator app with the factor's `otpauth://` link. */
+    data class OpenAuthenticator(val url: String) : FormAction()
+
+    data object EnrollTotp : FormAction()
+
+    data object EnrollWebAuthn : FormAction()
+
+    /** Continue past the recovery codes, once the box says they were saved. */
+    data object AcknowledgeRecoveryCodes : FormAction()
+
+    /** Put `text` on the clipboard: the views do it. */
+    data class Copy(val text: String) : FormAction()
+
+    /** Offer `text` to the system's share sheet: the views do it. */
+    data class Share(val text: String) : FormAction()
+
+    // After signing in
+    data object CompleteProfile : FormAction()
+
+    /** Leave the held sign-in for signing in again. */
+    data object SignOutOfProfile : FormAction()
+
+    // Invitations
+    /** Accept the invitation with what its screen holds. */
+    data object AcceptInvitation : FormAction()
+
+    /** "Use my password instead": the password form despite the session held. */
+    data object UseInvitePassword : FormAction()
+
+    /** End the session of someone other than the invited person, and read the invitation again. */
+    data object SignOutForInvitation : FormAction()
+
+    /** Signing in, with the invited address filled in. */
+    data object SignInFromInvitation : FormAction()
+}

@@ -4,8 +4,11 @@ Guidance for AI coding agents.
 
 ## Working in this repository
 
-- One Gradle build with two modules: `canopy`, the Android library published to
-  Maven Central, and `tools`, the code generator, which is never published.
+- One Gradle build with three modules: `canopy`, the Android library published
+  to Maven Central; `canopy-ui`, the Embedded Sign-In Form in Jetpack Compose,
+  published beside it at the same version, with its own allowlist
+  (`canopy-ui/runtime-dependencies.txt`); and `tools`, the code generator,
+  which is never published. `canopy` never depends on `canopy-ui` or Compose.
   `CONTRIBUTING.md` covers the checks, the generated files and releasing. Run
   every check it lists before calling a change done.
 - The library's runtime dependencies must match `canopy/runtime-dependencies.txt`
@@ -19,8 +22,9 @@ Guidance for AI coding agents.
 - The public API is small on purpose: `CanopyClient`, `CanopyDirectClient` and
   the types their calls take and return. Everything else is `internal`, with explicit API mode on;
   every public declaration has KDoc.
-- Tests are JVM unit tests under `canopy/src/test`, never instrumented or
-  Robolectric. The HTTP transport, the clock, the Custom Tab launcher, the
+- Tests are JVM unit tests under `canopy/src/test` and `canopy-ui/src/test`,
+  never instrumented or Robolectric. `FormReplayTest` plays the Direct API
+  conformance cases through the form's model. The HTTP transport, the clock, the Custom Tab launcher, the
   passkey prompt and the Keystore key sit behind internal interfaces so tests
   replace them.
   `SessionConformanceReplayTest` replays every session conformance case
