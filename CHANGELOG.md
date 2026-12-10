@@ -9,6 +9,136 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- `com.canopy-io:canopy-android-ui`, the Embedded Sign-In Form: a new library,
+  published beside the SDK at the same version, that draws Canopy's sign-in
+  form in Jetpack Compose over a `CanopyDirectClient`, in the Environment's
+  look and wording. `CanopySignIn` is the composable and `CanopySignInView`
+  the same form as an Android view; it signs in with a password, an emailed
+  code, a passkey, single sign-on (with its recovery code) and social
+  providers, signs up with the Environment's own fields, confirms the email
+  address by code or by link, resets a password by emailed code or by link,
+  answers a second factor (an authenticator app's code, an emailed code, a
+  recovery code, or a passkey or security key), sets one up and shows its
+  recovery codes with Copy and Save or share, finishes a profile, and accepts
+  invitations. It follows the device's language, dark theme, font size and
+  TalkBack, keeps its place through rotation, comes back after the process is
+  ended on the screen it was on (never with a password, code, recovery code or
+  token, which are not saved), and reports `CanopySignInOutcome`.
+  `CanopySignInStart.Link` opens it on an email verification, password reset
+  or invitation link the app was opened from. `CanopyFormAppearance` lays the
+  app's colors, corner radius, fonts and logo over the Environment's look. An
+  app that installs only the SDK resolves no Compose.
+- The Embedded Account Form in `com.canopy-io:canopy-android-ui`: the signed-in
+  person's security settings and profile, drawn in Jetpack Compose over the
+  same `CanopyDirectClient`, in the Environment's look and the account form's
+  wording. `CanopyAccount` is the composable and `CanopyAccountView` the same
+  form as an Android view. It changes the password or sets a first one,
+  changes the address with a code sent to the new one, adds and removes an
+  authenticator app (opened on the device, or its key copied), a security key
+  and a passkey to sign in with, makes new recovery codes with Copy and Save or
+  share, signs out other sessions or everywhere, stops trusting devices, links
+  and unlinks social accounts in a Custom Tab, and edits the profile fields the
+  person may change, saving with the profile's version so a change made
+  elsewhere is shown rather than overwritten. Proving who you are again
+  happens inside the form. `CanopyAccountOptions` sets the language, the
+  screen it opens on (`CanopyAccountStart`), the `returnUrl` for linking and
+  `onScreenChange`; `CanopyAccountOutcome` tells the app when the session
+  ended or the person signed out everywhere. It keeps its place through
+  rotation and, after the process is ended, opens on the tab it was on.
+- `CanopyDirectClient`: signs a person in from a form your app draws itself,
+  through Canopy's Direct API, with an Environment's publishable key marked
+  native. It covers signing in with a password, an emailed code or an SSO
+  recovery code, signing up with the Environment's own fields, second factors
+  (answering a challenge, enrolling an authenticator app, remembering the
+  device), profile completion, switching organization, email verification,
+  password reset, invitations, single sign-on and social sign-in in a Custom
+  Tab, and the signed-in person's own account: profile, password, address,
+  sessions, second factors, recovery codes, trusted devices, step-up proofs and
+  linked social accounts. Each sign-in call answers a `SignInStep`, and
+  `start()`, the single sign-on and the link calls a `DirectSignInResult`.
+- Passkeys and security keys in `CanopyDirectClient`, through AndroidX
+  Credential Manager: `signInWithPasskey()`, `verifyMfaWebAuthn()` to answer a
+  second factor, `enrollWebAuthn()` to enroll a key during sign-in, and, for the
+  signed-in person, `addSecurityKey()`, `addSignInPasskey()` and
+  `stepUpWithPasskey()`. One prompt serves a passkey and a security key. A
+  prompt closed or answered by no key throws `passkey_cancelled`, and a device
+  that cannot run it `passkey_failed`.
+- `DirectAuthConfig.nativePasskeysAvailable`, read by `getConfig()`, says
+  whether passkeys can run in the app with its native key. While it is
+  `false`, a passkey call throws `auth.native_passkeys_unavailable` (403).
+- The refresh token is kept encrypted under an Android Keystore key, as
+  `CanopyClient` keeps its session, and `start()` trades it for a new access
+  token at launch. Refreshing, ending and signing out behave as they do in
+  `CanopyClient`, and the permission and organization calls are the same.
+- `solveCaptcha()` answers the Environment's CAPTCHA on the device, for the
+  calls that take a `captchaToken`.
+- `getConfig()`, `getText()` and `getTheme()` read the Environment's sign-in
+  methods, the form's wording in each language and its look as values, for
+  drawing the form with your own views. The wording and the look are held with
+  their `ETag` and asked for again with it.
+- The types those calls return (`DirectAuthConfig`, `DirectIdentity`,
+  `AccountProfile` and the rest) are public, in `com.canopyio`, and
+  generated from the same OpenAPI document as the API reference.
+- `SignupAnswer` answers one of the Environment's own sign-up fields, and
+  `CanopyError.signupFieldProblems` names each field a sign-up, profile
+  completion or invitation refused.
+- `RefusalDetails`: what a refusal names beyond its code: the sign-up fields
+  it refused, and `effectiveTo`, when the access an invitation offered ended.
+
+- In the forms, the system's back goes back inside the form on a screen that
+  shows a way back, doing what that link does: a change screen of the account
+  form goes back to the security settings, and a sign-in screen with a back
+  link goes back to signing in. While a request is out it does nothing, as the
+  link does. On a screen with no way back, and with only Cancel, back is the
+  app's, with its predictive back animation.
+
+### Changed
+
+- The forms' library declares `androidx.activity:activity` 1.9.0, the version
+  the SDK and Compose already resolve, for the system's back; the modules an
+  app resolves do not change.
+- The SDK depends on `androidx.credentials:credentials` and
+  `androidx.credentials:credentials-play-services-auth` 1.6.0, for the passkey
+  prompts. They add the modules listed in `canopy/runtime-dependencies.txt` and
+  raise `androidx.core` and `androidx.core:core-ktx` to 1.15.0 and
+  `androidx.tracing` to 1.2.0.
+- `CanopyError.Refused` gained a fifth value, `details`, holding the refusal's
+  `RefusalDetails` or `null`. Code that constructs a `Refused`, such as a
+  test's stand-in, passes it as a fifth argument (`null` when there is
+  nothing more to say). Code that reads its properties changes nothing.
+- `SessionSnapshot` gained a third value, `identity`, between `claims` and
+  `error`: the signed-in person, as `CanopyDirectClient` knows them, and always
+  `null` in `CanopyClient`'s snapshots. Code that constructs a
+  `SessionSnapshot`, such as a test's stand-in, passes it, and code that
+  destructures one adds a name for it; reading its properties by name changes
+  nothing.
+
+### Fixed
+
+- In the forms, the recovery codes' Copy button says Copied beside a tick for
+  two seconds after it copies, and TalkBack reads the change, as the
+  authenticator key's Copy and the web form's do.
+- With `CanopyFormAppearance(accent = ...)`, the main button's pressed fill,
+  the secondary button's pressed fill and the selected and tinted panels are
+  derived from the app's accent on the card in use, as Canopy derives them
+  from the Environment's own color, rather than keeping the Environment's.
+- The forms' text fields draw their selection handles and highlight in the
+  form's focus color, the cursor's, rather than Compose's default blue.
+- In the forms, a button's, a link's and a method row's words wrap only
+  between words: at the largest text sizes a word too wide for its button is
+  set smaller, down to half its size, rather than broken across two lines
+  ("Contin" over "ue"). Words that fit are set as before.
+- In the forms, a heading's words (the screen's heading, a section's title, a
+  setup step's title and the title over a list of problems) wrap only between
+  words the same way, and the account form's Security and Profile tab labels
+  stay whole on their one line, set as much smaller as they must be to fit,
+  never cut short. The icon beside a tab's label keeps its size. At the
+  default text size nothing changes.
+
 ## [0.2.1] - 2026-12-05
 
 ### Changed

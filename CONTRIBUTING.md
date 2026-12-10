@@ -8,10 +8,10 @@ pull request goes red on the first run.
 ./gradlew spotlessCheck
 ./gradlew assemble
 ./gradlew test
-./gradlew :canopy:lintRelease
+./gradlew :canopy:lintRelease :canopy-ui:lintRelease
 ./gradlew :tools:generate --args=--check
-./gradlew :canopy:checkRuntimeDependencies
-./gradlew :canopy:generatePomFileForMavenPublication
+./gradlew :canopy:checkRuntimeDependencies :canopy-ui:checkRuntimeDependencies
+./gradlew :canopy:generatePomFileForMavenPublication :canopy-ui:generatePomFileForMavenPublication
 ```
 
 The build needs a JDK 17 or later (`JAVA_HOME`; the one bundled with Android
@@ -24,9 +24,28 @@ ktfmt in its Kotlin style, for every Kotlin source and build script.
 
 Lint fails on any warning: a library's warnings become every app's warnings.
 
-CI adds one check the commands above do not: it reads the generated POM and
+CI adds two checks the commands above do not: it reads each generated POM and
 fails if it lacks any element Maven Central requires (coordinates, name,
-description, URL, licence, developers, SCM).
+description, URL, licence, developers, SCM), and it fails if the SDK's
+allowlist names a Compose module.
+
+## Modules
+
+- `canopy`: the SDK, published as `com.canopy-io:canopy-android`.
+- `canopy-ui`: the Embedded Sign-In Form (`CanopySignIn`) and the Embedded
+  Account Form (`CanopyAccount`), drawn with Jetpack Compose, published
+  as `com.canopy-io:canopy-android-ui` at the SDK's version. It depends on
+  `canopy`; `canopy` never depends on it, so an app that signs in through the
+  hosted login alone never resolves Compose.
+- `tools`: the generator, never published.
+
+The forms' unit tests run on the JVM and replay the Direct API conformance
+cases through their models (`FormReplayTest` for signing in,
+`AccountReplayTest` for the account form), compiling the SDK's replay support
+(`canopy/src/test/kotlin/com/canopyio/support`) beside them. The debug variant
+holds a catalog of every state both forms draw, `CanopySignInCatalog`, the
+account form's states in the `account-*` groups after the sign-in ones, which
+the published release variant leaves out.
 
 ## Dependencies
 
@@ -34,10 +53,22 @@ Every module an app inherits by installing the SDK (the release variant's
 runtime classpath, transitive dependencies included) must be listed, with its
 version, in `canopy/runtime-dependencies.txt`, and
 `./gradlew :canopy:checkRuntimeDependencies` fails when the two differ in
-either direction. The SDK declares two dependencies of its own:
+either direction. The form has its own list, `canopy-ui/runtime-dependencies.txt`,
+checked by `./gradlew :canopy-ui:checkRuntimeDependencies` the same way. The SDK declares four dependencies of its own:
 `kotlinx-coroutines`, because the client's calls are suspend functions and its
-change notifications a `Flow`, and AndroidX Browser, for the Custom Tab. The
-rest of the list is what those two and Kotlin require.
+change notifications a `Flow`; AndroidX Browser, for the Custom Tab; and
+AndroidX Credential Manager with its Google Play services artifact, for the
+passkey and security key prompts, which the Play services artifact runs below
+Android 14, where the platform has no Credential Manager. The rest of the list
+is what those four and Kotlin require.
+
+The form declares four of its own beside the SDK: Compose UI, for the
+runtime, `ComposeView`, text and graphics; Compose Foundation, for its text
+fields, scrolling and pressable rows; Lifecycle's ViewModel with
+SavedStateHandle, which keep its place through a rotation and the process
+being ended; and Activity, whose back dispatcher lets the system's back run a
+screen's way back, at the version the SDK and Compose already resolve. The
+rest of its list is what those four require.
 
 Anything the SDK depends on is resolved into every app that installs it, so a
 dependency is added on purpose, with the allowlist changed in the same pull
@@ -56,10 +87,21 @@ Feature pull requests go into `development`. A release is a pull request from
 Two kinds of file are generated from what Canopy publishes, and never edited by
 hand:
 
-- `canopy/src/main/kotlin/com/canopyio/generated/*.kt`: internal Kotlin data
-  classes for the OpenAPI schemas listed in `tools/sources.json`, one file per
-  OpenAPI document, each with a `fromJson` and a `toJson` over `org.json`, which
-  Android ships, so they add no dependency. A string `enum` in a schema becomes
+- `canopy/src/main/kotlin/com/canopyio/generated/*.kt`: Kotlin data classes
+  for the OpenAPI schemas listed in `tools/sources.json`, one file per OpenAPI
+  document, each with a `fromJson` and a `toJson` over `org.json`, which
+  Android ships, so they add no dependency. A class is internal unless its
+  source's `public` map names its schema, or a public schema refers to it: a
+  public class takes the name the map gives it (a key ending in `*` renames
+  every public schema starting with it), with public properties and KDoc, but
+  an internal constructor, `fromJson` and `toJson`, so only the SDK makes and
+  reads one. Internal classes are declared in package
+  `com.canopyio.generated`; public ones in package `com.canopyio`, beside the
+  hand-written types, in a second file the source names as `public_output`
+  (`PortalPublicSchemas.kt`), which stays in the `generated` directory. The
+  generator stops when a public name would hold `Dto`, when two schemas would
+  share a name, and when a public name is one a hand-written file in
+  `com.canopyio` already declares. A string `enum` in a schema becomes
   an inline value class over `String` with one constant per value the document
   names, never a Kotlin `enum class`: an enum class cannot hold a value it does
   not list, so a value the API adds would break reading in apps already
@@ -69,6 +111,14 @@ hand:
   do. `SessionConformanceReplayTest` replays each case through the real
   `CanopyClient`, and reports a case that needs a browser page
   (`page_redirect`, `silent_resume`) as skipped.
+- `canopy/src/test/resources/direct-conformance.json`: the Direct API
+  conformance cases, what a client signing a person in from its own form must
+  send and keep. `DirectConformanceReplayTest` replays each case through the
+  real `CanopyDirectClient`, which declares the capabilities
+  `body_refresh_token`, `native_form` and `passkey`, and reports a case that
+  needs a capability it lacks (`cookie_session`, `web_form`) as skipped,
+  naming it. A passkey case scripts the system prompt's answer, so the replay
+  never reaches Credential Manager.
 
 ```bash
 ./gradlew :tools:generate                  # write them
@@ -92,11 +142,12 @@ missing precondition, not a sign that the API changed.
 Each source is read from its published URL by default. Point one elsewhere,
 at a URL or a file path, with its override:
 
-| Source                        | Override                         |
-| ----------------------------- | -------------------------------- |
-| The OAuth OpenAPI document    | `CANOPY_OAUTH_SPEC_URL`          |
-| The portal OpenAPI document   | `CANOPY_PORTAL_SPEC_URL`         |
-| The session conformance cases | `CANOPY_SESSION_CONFORMANCE_URL` |
+| Source                           | Override                         |
+| -------------------------------- | -------------------------------- |
+| The OAuth OpenAPI document       | `CANOPY_OAUTH_SPEC_URL`          |
+| The portal OpenAPI document      | `CANOPY_PORTAL_SPEC_URL`         |
+| The session conformance cases    | `CANOPY_SESSION_CONFORMANCE_URL` |
+| The Direct API conformance cases | `CANOPY_DIRECT_CONFORMANCE_URL`  |
 
 ```bash
 CANOPY_PORTAL_SPEC_URL="$HOME/Development/canopy/apps/canopy-api/spec/openapi.portal.json" \
@@ -126,8 +177,10 @@ that gap.
 
 ## Releasing
 
-The SDK is published to Maven Central as `com.canopy-io:canopy-android` (the
-group and artifact are set once, in `gradle.properties`). A version is a plain
+The SDK is published to Maven Central as `com.canopy-io:canopy-android`, and
+the form as `com.canopy-io:canopy-android-ui`, both under the same version (the
+group and artifacts are set once, in `gradle.properties`). The release
+publishes the SDK first, then the form. A version is a plain
 `MAJOR.MINOR.PATCH` with no `v` prefix, the same string for the tag, the
 GitHub Release and the Maven Central version, and stays below 1.0 until the
 SDK is declared stable.
@@ -218,12 +271,14 @@ export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="<the passphrase you chose>
 ./gradlew publishToMavenLocal -Dmaven.repo.local="$PWD/build/maven-dry-run"
 ```
 
-`build/maven-dry-run/com/canopy-io/canopy-android/X.Y.Z/` then holds the AAR,
+`build/maven-dry-run/com/canopy-io/canopy-android/X.Y.Z/` (and
+`canopy-android-ui/X.Y.Z/` beside it) then holds the AAR,
 the sources and javadoc jars, the POM and the Gradle module file, each with its
 `.asc` signature: what Central receives.
 
 ### After a release
 
 - The Releases page shows the version, with its changelog section as the body.
-- `https://central.sonatype.com/artifact/com.canopy-io/canopy-android` lists
-  the version, and a new app resolves it from Maven Central.
+- `https://central.sonatype.com/artifact/com.canopy-io/canopy-android` and
+  `https://central.sonatype.com/artifact/com.canopy-io/canopy-android-ui` list
+  the version, and a new app resolves both from Maven Central.

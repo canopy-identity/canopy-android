@@ -246,7 +246,9 @@ internal class HostedLogin(
         val refusal = parameters["error"]
 
         if (refusal != null) {
-            throw failed(CanopyError.Refused(refusal, parameters["error_description"], null, null))
+            throw failed(
+                CanopyError.Refused(refusal, parameters["error_description"], null, null, null)
+            )
         }
 
         try {

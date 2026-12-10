@@ -4,7 +4,7 @@ import com.canopyio.Organization
 import com.canopyio.OrganizationsState
 import com.canopyio.canopyError
 import com.canopyio.generated.IdentityOrganizationResponse
-import com.canopyio.generated.PageMeta
+import com.canopyio.support.PageEnvelope
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -97,7 +97,7 @@ private suspend fun Session.readAllOrganizations(): List<Organization> {
     var page = 1
 
     while (true) {
-        val (items, pagination) =
+        val answer =
             apiRequest(
                 "$ORGANIZATIONS_PATH?page=$page&take=${OrganizationList.PAGE_SIZE}" +
                     "&sort_by=name&order=asc",
@@ -105,24 +105,12 @@ private suspend fun Session.readAllOrganizations(): List<Organization> {
                 "GET",
                 null,
             ) { json ->
-                val items = json.getJSONArray("items")
-                val organizations =
-                    List(items.length()) {
-                        IdentityOrganizationResponse.fromJson(items.getJSONObject(it))
-                    }
-                val pagination =
-                    if (json.isNull("pagination")) {
-                        null
-                    } else {
-                        PageMeta.fromJson(json.getJSONObject("pagination"))
-                    }
-
-                organizations to pagination
+                PageEnvelope.fromJson(json) { IdentityOrganizationResponse.fromJson(it) }
             }
 
-        list += items.map { it.toOrganization() }
+        list += answer.items.map { it.toOrganization() }
 
-        if (page >= (pagination?.pageCount ?: 1)) {
+        if (page >= answer.pagination.pageCount) {
             return list
         }
 

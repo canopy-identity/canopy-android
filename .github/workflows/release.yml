@@ -118,8 +118,8 @@ jobs:
           cache-read-only: true
 
       # A re-run reaches here with the version possibly already published.
-      # Central refuses a version it already holds, so a version already there
-      # is left as it is and the run moves on to the GitHub Release.
+      # Central refuses a version it already holds, so each library already
+      # there at this version is left as it is, and the run moves on.
       - name: Already on Maven Central?
         id: existing
         env:
@@ -128,28 +128,41 @@ jobs:
           set -euo pipefail
 
           group="$(sed -n 's/^canopy\.group=//p' gradle.properties)"
-          artifact="$(sed -n 's/^canopy\.artifact=//p' gradle.properties)"
-          url="https://repo1.maven.org/maven2/${group//.//}/$artifact/$TAG/$artifact-$TAG.pom"
 
-          if curl --silent --fail --head "$url" >/dev/null; then
-            echo "$group:$artifact:$TAG is already on Maven Central; not publishing it again"
-            echo "published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-          fi
+          for key in artifact uiArtifact; do
+            artifact="$(sed -n "s/^canopy\.$key=//p" gradle.properties)"
+            url="https://repo1.maven.org/maven2/${group//.//}/$artifact/$TAG/$artifact-$TAG.pom"
+
+            if curl --silent --fail --head "$url" >/dev/null; then
+              echo "$group:$artifact:$TAG is already on Maven Central; not publishing it again"
+              echo "$key=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$key=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
       # Signs every file, uploads the deployment through the Central Portal,
       # releases it once Central has validated it, and waits until it is
       # published, so a refusal fails this step. The configuration cache is
-      # off so no cache entry on the runner holds the credentials.
-      - name: Publish
-        if: steps.existing.outputs.published == 'false'
+      # off so no cache entry on the runner holds the credentials. The SDK
+      # goes first: the form depends on it at the same version.
+      - name: Publish the SDK
+        if: steps.existing.outputs.artifact == 'false'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew :canopy:publishAndReleaseToMavenCentral --no-configuration-cache
+
+      - name: Publish the Embedded Sign-In Form
+        if: steps.existing.outputs.uiArtifact == 'false'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew :canopy-ui:publishAndReleaseToMavenCentral --no-configuration-cache
 
   github-release:
     name: Create the GitHub Release

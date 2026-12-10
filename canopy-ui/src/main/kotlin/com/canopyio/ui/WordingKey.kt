@@ -1,0 +1,358 @@
+package com.canopyio.ui
+
+/**
+ * Every wording key the form reads, by the key the hosted pages and the web form read it under, so
+ * no key is spelled anywhere else. The form's text read answers each one in the language shown
+ * (`DirectAuthText.texts`).
+ */
+internal enum class WordingKey(val key: String) {
+    // Accepting an invitation
+
+    ACCEPT_INVITE_ACCEPTED_BODY("authHosted.acceptInvite.acceptedBody"),
+    ACCEPT_INVITE_ACCEPTED_TITLE("authHosted.acceptInvite.acceptedTitle"),
+    ACCEPT_INVITE_ACCESS_AT("authHosted.acceptInvite.accessAt"),
+    ACCEPT_INVITE_ACCESS_NO_ROLE("authHosted.acceptInvite.accessNoRole"),
+    ACCEPT_INVITE_ALREADY_MEMBER_ACCESS("authHosted.acceptInvite.alreadyMemberAccess"),
+    ACCEPT_INVITE_ALREADY_MEMBER_TITLE("authHosted.acceptInvite.alreadyMemberTitle"),
+    ACCEPT_INVITE_CHECK_PASSWORD("authHosted.acceptInvite.checkPassword"),
+    ACCEPT_INVITE_CHOOSE_DIFFERENT("authHosted.acceptInvite.chooseDifferent"),
+    ACCEPT_INVITE_CONFIRM_LABEL("authHosted.acceptInvite.confirmLabel"),
+    ACCEPT_INVITE_CONSENT("authHosted.acceptInvite.consent"),
+    ACCEPT_INVITE_CONTINUE("authHosted.acceptInvite.continue"),
+    ACCEPT_INVITE_EMAIL_LABEL("authHosted.acceptInvite.emailLabel"),
+    ACCEPT_INVITE_ENDS("authHosted.acceptInvite.ends"),
+    ACCEPT_INVITE_ENTER_SAME_TWICE("authHosted.acceptInvite.enterSameTwice"),
+    ACCEPT_INVITE_EXISTING_PASSWORD_HINT("authHosted.acceptInvite.existingPasswordHint"),
+    ACCEPT_INVITE_EXPIRED_BODY("authHosted.acceptInvite.expiredBody"),
+    ACCEPT_INVITE_EXPIRED_TITLE("authHosted.acceptInvite.expiredTitle"),
+    ACCEPT_INVITE_FIRST_NAME_LABEL("authHosted.acceptInvite.firstNameLabel"),
+    ACCEPT_INVITE_INACTIVE_BODY("authHosted.acceptInvite.inactiveBody"),
+    ACCEPT_INVITE_INVALID_BODY("authHosted.acceptInvite.invalidBody"),
+    ACCEPT_INVITE_INVALID_TITLE("authHosted.acceptInvite.invalidTitle"),
+    ACCEPT_INVITE_INVITED_TO("authHosted.acceptInvite.invitedTo"),
+    ACCEPT_INVITE_JOINED_ACCESS("authHosted.acceptInvite.joinedAccess"),
+    ACCEPT_INVITE_JOINED_OTHERS_UNCHANGED("authHosted.acceptInvite.joinedOthersUnchanged"),
+    ACCEPT_INVITE_JOINED_STARTS("authHosted.acceptInvite.joinedStarts"),
+    ACCEPT_INVITE_JOINED_TITLE("authHosted.acceptInvite.joinedTitle"),
+    ACCEPT_INVITE_LAST_NAME_LABEL("authHosted.acceptInvite.lastNameLabel"),
+    ACCEPT_INVITE_MISMATCH("authHosted.acceptInvite.mismatch"),
+    ACCEPT_INVITE_PASSWORD_LABEL("authHosted.acceptInvite.passwordLabel"),
+    ACCEPT_INVITE_POLICY_HINT("authHosted.acceptInvite.policyHint"),
+    ACCEPT_INVITE_RESET_SUBMIT("authHosted.acceptInvite.resetSubmit"),
+    ACCEPT_INVITE_RESET_TITLE("authHosted.acceptInvite.resetTitle"),
+    ACCEPT_INVITE_REVOKED_BODY("authHosted.acceptInvite.revokedBody"),
+    ACCEPT_INVITE_REVOKED_TITLE("authHosted.acceptInvite.revokedTitle"),
+    ACCEPT_INVITE_SIGN_IN_REQUIRED("authHosted.acceptInvite.signInRequired"),
+    ACCEPT_INVITE_SIGN_IN_REQUIRED_SSO("authHosted.acceptInvite.signInRequiredSso"),
+    ACCEPT_INVITE_SIGN_IN_THEN_REOPEN("authHosted.acceptInvite.signInThenReopen"),
+    ACCEPT_INVITE_SIGN_IN_TO_ACCEPT("authHosted.acceptInvite.signInToAccept"),
+    ACCEPT_INVITE_SIGN_OUT("authHosted.acceptInvite.signOut"),
+    ACCEPT_INVITE_SIGN_OUT_THEN_REOPEN("authHosted.acceptInvite.signOutThenReopen"),
+    ACCEPT_INVITE_SIGNED_IN_AS("authHosted.acceptInvite.signedInAs"),
+    ACCEPT_INVITE_SIGNED_IN_AS_OTHER("authHosted.acceptInvite.signedInAsOther"),
+    ACCEPT_INVITE_STARTS("authHosted.acceptInvite.starts"),
+    ACCEPT_INVITE_SUBMIT("authHosted.acceptInvite.submit"),
+    ACCEPT_INVITE_SUBTITLE_ACTIVATE("authHosted.acceptInvite.subtitleActivate"),
+    ACCEPT_INVITE_SUBTITLE_ADD_TO_APP("authHosted.acceptInvite.subtitleAddToApp"),
+    ACCEPT_INVITE_SUBTITLE_GRANT("authHosted.acceptInvite.subtitleGrant"),
+    ACCEPT_INVITE_SUBTITLE_GRANT_SESSION("authHosted.acceptInvite.subtitleGrantSession"),
+    ACCEPT_INVITE_SUBTITLE_PASSWORD_RESET("authHosted.acceptInvite.subtitlePasswordReset"),
+    ACCEPT_INVITE_SUCCESS("authHosted.acceptInvite.success"),
+    ACCEPT_INVITE_SUCCESS_DIRECTORY_ONLY("authHosted.acceptInvite.successDirectoryOnly"),
+    ACCEPT_INVITE_SUMMARY_ACCESS("authHosted.acceptInvite.summaryAccess"),
+    ACCEPT_INVITE_SUMMARY_FROM("authHosted.acceptInvite.summaryFrom"),
+    ACCEPT_INVITE_SUMMARY_LABEL("authHosted.acceptInvite.summaryLabel"),
+    ACCEPT_INVITE_SUMMARY_ORGANIZATION("authHosted.acceptInvite.summaryOrganization"),
+    ACCEPT_INVITE_SUMMARY_WHEN("authHosted.acceptInvite.summaryWhen"),
+    ACCEPT_INVITE_SUPERSEDED_BODY("authHosted.acceptInvite.supersededBody"),
+    ACCEPT_INVITE_SUPERSEDED_TITLE("authHosted.acceptInvite.supersededTitle"),
+    ACCEPT_INVITE_TITLE("authHosted.acceptInvite.title"),
+    ACCEPT_INVITE_UNAVAILABLE_BODY("authHosted.acceptInvite.unavailableBody"),
+    ACCEPT_INVITE_UNAVAILABLE_TITLE("authHosted.acceptInvite.unavailableTitle"),
+    ACCEPT_INVITE_USE_PASSWORD("authHosted.acceptInvite.usePassword"),
+    ACCEPT_INVITE_WINDOW_ENDED_BODY("authHosted.acceptInvite.windowEndedBody"),
+    ACCEPT_INVITE_WINDOW_ENDED_TITLE("authHosted.acceptInvite.windowEndedTitle"),
+
+    // The security check
+
+    CAPTCHA_RELOAD("authHosted.captcha.reload"),
+    CAPTCHA_VERIFYING("authHosted.captcha.verifying"),
+
+    // Shared
+
+    COMMON_BACK("authHosted.common.back"),
+    COMMON_GENERIC_ERROR("authHosted.common.genericError"),
+    COMMON_OPTIONAL("authHosted.common.optional"),
+    COMMON_SIGN_IN("authHosted.common.signIn"),
+    DELIVERY_TIP("authHosted.deliveryTip"),
+
+    // Too many attempts
+
+    ERRORS_TOO_MANY_ATTEMPTS_BODY("authHosted.errors.tooManyAttempts.body"),
+    ERRORS_TOO_MANY_ATTEMPTS_TITLE("authHosted.errors.tooManyAttempts.title"),
+
+    // Sign-up fields
+
+    FIELDS_CHOOSE("authHosted.fields.choose"),
+    FIELDS_FIRST_NAME_REQUIRED("authHosted.fields.firstNameRequired"),
+    FIELDS_FORMAT("authHosted.fields.format"),
+    FIELDS_LAST_NAME_REQUIRED("authHosted.fields.lastNameRequired"),
+    FIELDS_LIMIT("authHosted.fields.limit"),
+    FIELDS_NOT_A_CHOICE("authHosted.fields.notAChoice"),
+    FIELDS_NOT_A_NUMBER("authHosted.fields.notANumber"),
+    FIELDS_NUMBER_BETWEEN("authHosted.fields.numberBetween"),
+    FIELDS_NUMBER_MAX("authHosted.fields.numberMax"),
+    FIELDS_NUMBER_MIN("authHosted.fields.numberMin"),
+    FIELDS_ONE_LINE("authHosted.fields.oneLine"),
+    FIELDS_RANGE_BETWEEN("authHosted.fields.rangeBetween"),
+    FIELDS_RANGE_MAX("authHosted.fields.rangeMax"),
+    FIELDS_RANGE_MIN("authHosted.fields.rangeMin"),
+    FIELDS_REQUIRED("authHosted.fields.required"),
+    FIELDS_REQUIRED_CHECK("authHosted.fields.requiredCheck"),
+    FIELDS_REQUIRED_CHOICE("authHosted.fields.requiredChoice"),
+    FIELDS_SUMMARY("authHosted.fields.summary"),
+    FIELDS_TOO_LONG("authHosted.fields.tooLong"),
+
+    // Forgotten password
+
+    FORGOT_PASSWORD_EMAIL_LABEL("authHosted.forgotPassword.emailLabel"),
+    FORGOT_PASSWORD_SENT("authHosted.forgotPassword.sent"),
+    FORGOT_PASSWORD_SUBMIT("authHosted.forgotPassword.submit"),
+    FORGOT_PASSWORD_SUBTITLE("authHosted.forgotPassword.subtitle"),
+    FORGOT_PASSWORD_TITLE("authHosted.forgotPassword.title"),
+
+    // Verifying an email with a code
+
+    FORM_VERIFY_CODE_AND_LINK_BODY("authHosted.formVerify.codeAndLinkBody"),
+    FORM_VERIFY_CODE_AND_LINK_RESENT("authHosted.formVerify.codeAndLinkResent"),
+    FORM_VERIFY_CODE_BODY("authHosted.formVerify.codeBody"),
+    FORM_VERIFY_CODE_INVALID("authHosted.formVerify.codeInvalid"),
+    FORM_VERIFY_CODE_LABEL("authHosted.formVerify.codeLabel"),
+    FORM_VERIFY_CODE_RESENT("authHosted.formVerify.codeResent"),
+    FORM_VERIFY_RESEND("authHosted.formVerify.resend"),
+    FORM_VERIFY_SIGN_IN_HEADING("authHosted.formVerify.signInHeading"),
+    FORM_VERIFY_SIGN_UP_HEADING("authHosted.formVerify.signUpHeading"),
+    FORM_VERIFY_VERIFY("authHosted.formVerify.verify"),
+
+    // Signing in
+
+    LOGIN_CHECKING_EMAIL("authHosted.login.checkingEmail"),
+    LOGIN_CODE_SENT("authHosted.login.codeSent"),
+    LOGIN_CONTINUE_WITH_PROVIDER("authHosted.login.continueWithProvider"),
+    LOGIN_CONTINUE_WITH_SSO("authHosted.login.continueWithSso"),
+    LOGIN_CREATE_ACCOUNT("authHosted.login.createAccount"),
+    LOGIN_EMAIL_LABEL("authHosted.login.emailLabel"),
+    LOGIN_EMAIL_ME_A_CODE("authHosted.login.emailMeACode"),
+    LOGIN_FORGOT_PASSWORD("authHosted.login.forgotPassword"),
+    LOGIN_HAVE_ACCOUNT("authHosted.login.haveAccount"),
+    LOGIN_NO_ACCOUNT("authHosted.login.noAccount"),
+    LOGIN_OR("authHosted.login.or"),
+    LOGIN_PASSWORD_LABEL("authHosted.login.passwordLabel"),
+    LOGIN_RESEND_CODE("authHosted.login.resendCode"),
+    LOGIN_SIGN_IN_BUTTON("authHosted.login.signInButton"),
+    LOGIN_SIGN_IN_CODE_HINT("authHosted.login.signInCodeHint"),
+    LOGIN_SIGN_IN_CODE_LABEL("authHosted.login.signInCodeLabel"),
+    LOGIN_SIGN_IN_HEADING("authHosted.login.signInHeading"),
+    LOGIN_SIGN_IN_LINK("authHosted.login.signInLink"),
+    LOGIN_SIGN_IN_SUBTITLE("authHosted.login.signInSubtitle"),
+    LOGIN_SIGN_IN_WITH_CODE("authHosted.login.signInWithCode"),
+    LOGIN_SIGN_IN_WITH_PASSKEY("authHosted.login.signInWithPasskey"),
+    LOGIN_SIGN_IN_WITH_SSO("authHosted.login.signInWithSso"),
+    LOGIN_SIGNUP_HEADING("authHosted.login.signupHeading"),
+    LOGIN_SIGNUP_SUBTITLE("authHosted.login.signupSubtitle"),
+    LOGIN_SOCIAL_GROUP_LABEL("authHosted.login.socialGroupLabel"),
+    LOGIN_SSO_NOT_SET_UP("authHosted.login.ssoNotSetUp"),
+    LOGIN_SSO_RECOVERY_CODE_LABEL("authHosted.login.ssoRecoveryCodeLabel"),
+    LOGIN_SSO_RECOVERY_HINT("authHosted.login.ssoRecoveryHint"),
+    LOGIN_SSO_RECOVERY_SUBMIT("authHosted.login.ssoRecoverySubmit"),
+    LOGIN_SSO_RECOVERY_TOGGLE("authHosted.login.ssoRecoveryToggle"),
+    LOGIN_SSO_REQUIRED_HINT("authHosted.login.ssoRequiredHint"),
+    LOGIN_SSO_REQUIRED_UNAVAILABLE("authHosted.login.ssoRequiredUnavailable"),
+    LOGIN_UNAVAILABLE("authHosted.login.unavailable"),
+    LOGIN_USE_ANOTHER_WAY("authHosted.login.useAnotherWay"),
+    LOGIN_USE_DIFFERENT_EMAIL("authHosted.login.useDifferentEmail"),
+    LOGIN_USE_PASSWORD_INSTEAD("authHosted.login.usePasswordInstead"),
+    LOGIN_VERIFY_AND_SIGN_IN("authHosted.login.verifyAndSignIn"),
+    LOGIN_WAYS_EMAIL_OTP("authHosted.login.ways.emailOtp"),
+    LOGIN_WAYS_PASSKEY("authHosted.login.ways.passkey"),
+    LOGIN_WAYS_PASSWORD("authHosted.login.ways.password"),
+    LOGIN_WAYS_SSO("authHosted.login.ways.sso"),
+    LOGIN_WORK_EMAIL_LABEL("authHosted.login.workEmailLabel"),
+    LOGIN_WORK_EMAIL_PLACEHOLDER("authHosted.login.workEmailPlaceholder"),
+
+    // Second-factor challenge
+
+    MFA_CHALLENGE_CHECK_CODE("authHosted.mfaChallenge.checkCode"),
+    MFA_CHALLENGE_EMAIL_OTP_LABEL("authHosted.mfaChallenge.emailOtpLabel"),
+    MFA_CHALLENGE_EMAIL_OTP_RESEND("authHosted.mfaChallenge.emailOtpResend"),
+    MFA_CHALLENGE_EMAIL_OTP_SEND("authHosted.mfaChallenge.emailOtpSend"),
+    MFA_CHALLENGE_EMAIL_OTP_SEND_HINT("authHosted.mfaChallenge.emailOtpSendHint"),
+    MFA_CHALLENGE_EMAIL_OTP_SENT_HINT("authHosted.mfaChallenge.emailOtpSentHint"),
+    MFA_CHALLENGE_EXPIRED("authHosted.mfaChallenge.expired"),
+    MFA_CHALLENGE_LOCKED("authHosted.mfaChallenge.locked"),
+    MFA_CHALLENGE_METHODS_EMAIL_OTP_DETAIL("authHosted.mfaChallenge.methods.email_otp.detail"),
+    MFA_CHALLENGE_METHODS_EMAIL_OTP_TITLE("authHosted.mfaChallenge.methods.email_otp.title"),
+    MFA_CHALLENGE_METHODS_RECOVERY_CODE_DETAIL(
+        "authHosted.mfaChallenge.methods.recovery_code.detail"
+    ),
+    MFA_CHALLENGE_METHODS_RECOVERY_CODE_TITLE(
+        "authHosted.mfaChallenge.methods.recovery_code.title"
+    ),
+    MFA_CHALLENGE_METHODS_TOTP_DETAIL("authHosted.mfaChallenge.methods.totp.detail"),
+    MFA_CHALLENGE_METHODS_TOTP_TITLE("authHosted.mfaChallenge.methods.totp.title"),
+    MFA_CHALLENGE_METHODS_WEBAUTHN_DETAIL("authHosted.mfaChallenge.methods.webauthn.detail"),
+    MFA_CHALLENGE_METHODS_WEBAUTHN_TITLE("authHosted.mfaChallenge.methods.webauthn.title"),
+    MFA_CHALLENGE_RECOVERY_HINT("authHosted.mfaChallenge.recoveryHint"),
+    MFA_CHALLENGE_RECOVERY_LABEL("authHosted.mfaChallenge.recoveryLabel"),
+    MFA_CHALLENGE_REMEMBER_DEVICE_LABEL("authHosted.mfaChallenge.rememberDeviceLabel"),
+    MFA_CHALLENGE_SUBTITLE("authHosted.mfaChallenge.subtitle"),
+    MFA_CHALLENGE_TABS_LABEL("authHosted.mfaChallenge.tabsLabel"),
+    MFA_CHALLENGE_TITLE("authHosted.mfaChallenge.title"),
+    MFA_CHALLENGE_TOTP_HINT("authHosted.mfaChallenge.totpHint"),
+    MFA_CHALLENGE_TOTP_LABEL("authHosted.mfaChallenge.totpLabel"),
+    MFA_CHALLENGE_VERIFY("authHosted.mfaChallenge.verify"),
+    MFA_CHALLENGE_WEBAUTHN_CTA("authHosted.mfaChallenge.webauthnCta"),
+    MFA_CHALLENGE_WEBAUTHN_ERROR("authHosted.mfaChallenge.webauthnError"),
+    MFA_CHALLENGE_WEBAUTHN_HINT("authHosted.mfaChallenge.webauthnHint"),
+    MFA_CHALLENGE_WEBAUTHN_WAITING("authHosted.mfaChallenge.webauthnWaiting"),
+
+    // Second-factor enrolment
+
+    MFA_ENROLL_CODE_LABEL("authHosted.mfaEnroll.codeLabel"),
+    MFA_ENROLL_EXPIRED("authHosted.mfaEnroll.expired"),
+    MFA_ENROLL_MANUAL_KEY("authHosted.mfaEnroll.manualKey"),
+    /** The authenticator card's line on a phone, which opens the app or takes the key. */
+    MFA_ENROLL_METHODS_TOTP_OPEN_DETAIL("authHosted.mfaEnroll.methods.totp.openDetail"),
+    MFA_ENROLL_METHODS_TOTP_TITLE("authHosted.mfaEnroll.methods.totp.title"),
+    MFA_ENROLL_METHODS_WEBAUTHN_DETAIL("authHosted.mfaEnroll.methods.webauthn.detail"),
+    MFA_ENROLL_METHODS_WEBAUTHN_TITLE("authHosted.mfaEnroll.methods.webauthn.title"),
+    MFA_ENROLL_NAME_LABEL("authHosted.mfaEnroll.nameLabel"),
+    MFA_ENROLL_NO_APP("authHosted.mfaEnroll.noApp"),
+    MFA_ENROLL_OPEN_APP("authHosted.mfaEnroll.openApp"),
+    MFA_ENROLL_OPEN_BODY("authHosted.mfaEnroll.openBody"),
+    MFA_ENROLL_OPEN_STEP("authHosted.mfaEnroll.openStep"),
+    MFA_ENROLL_SUBTITLE("authHosted.mfaEnroll.subtitle"),
+    MFA_ENROLL_TABS_LABEL("authHosted.mfaEnroll.tabsLabel"),
+    MFA_ENROLL_TITLE("authHosted.mfaEnroll.title"),
+    MFA_ENROLL_TOTP_DEFAULT_NAME("authHosted.mfaEnroll.totpDefaultName"),
+    MFA_ENROLL_VERIFY_AND_CONTINUE("authHosted.mfaEnroll.verifyAndContinue"),
+    MFA_ENROLL_VERIFY_STEP("authHosted.mfaEnroll.verifyStep"),
+    MFA_ENROLL_WEBAUTHN_BODY_DEVICE("authHosted.mfaEnroll.webauthnBodyDevice"),
+    MFA_ENROLL_WEBAUTHN_CTA("authHosted.mfaEnroll.webauthnCta"),
+    MFA_ENROLL_WEBAUTHN_DEFAULT_NAME("authHosted.mfaEnroll.webauthnDefaultName"),
+    MFA_ENROLL_WEBAUTHN_ERROR("authHosted.mfaEnroll.webauthnError"),
+    MFA_ENROLL_WEBAUTHN_SIGNS_IN("authHosted.mfaEnroll.webauthnSignsIn"),
+    MFA_ENROLL_WEBAUTHN_UNSUPPORTED_DEVICE("authHosted.mfaEnroll.webauthnUnsupportedDevice"),
+    MFA_ENROLL_WEBAUTHN_WAITING("authHosted.mfaEnroll.webauthnWaiting"),
+
+    // Finishing a profile
+
+    PROFILE_CHANGED("authHosted.profile.changed"),
+    PROFILE_SIGNED_IN_AS("authHosted.profile.signedInAs"),
+    PROFILE_STEP_LABEL("authHosted.profile.stepLabel"),
+    PROFILE_SUBTITLE_MANY("authHosted.profile.subtitleMany"),
+    PROFILE_SUBTITLE_ONE("authHosted.profile.subtitleOne"),
+    PROFILE_TITLE("authHosted.profile.title"),
+
+    // Recovery codes
+
+    RECOVERY_CODES_ACKNOWLEDGE("authHosted.recoveryCodes.acknowledge"),
+    RECOVERY_CODES_ACKNOWLEDGE_REQUIRED("authHosted.recoveryCodes.acknowledgeRequired"),
+    RECOVERY_CODES_CONTINUE("authHosted.recoveryCodes.continue"),
+    RECOVERY_CODES_LIST_LABEL("authHosted.recoveryCodes.listLabel"),
+    RECOVERY_CODES_SHARE("authHosted.recoveryCodes.share"),
+    RECOVERY_CODES_SUBTITLE("authHosted.recoveryCodes.subtitle"),
+    RECOVERY_CODES_TITLE("authHosted.recoveryCodes.title"),
+    RECOVERY_CODES_WARNING("authHosted.recoveryCodes.warning"),
+
+    // Refusals the form words itself
+
+    REFUSALS_METHOD_NOT_ALLOWED_USE("authHosted.refusals.methodNotAllowedUse"),
+    REFUSALS_NO_METHOD_ALLOWED("authHosted.refusals.noMethodAllowed"),
+    REFUSALS_PASSKEY_FAILED("authHosted.refusals.passkeyFailed"),
+
+    // Signing up
+
+    REGISTER_BACK_TO_SIGN_IN("authHosted.register.backToSignIn"),
+    REGISTER_CREATE_ACCOUNT_BUTTON("authHosted.register.createAccountButton"),
+    REGISTER_EMAIL_LABEL("authHosted.register.emailLabel"),
+    REGISTER_FIRST_NAME_LABEL("authHosted.register.firstNameLabel"),
+    REGISTER_HAVE_ACCOUNT("authHosted.register.haveAccount"),
+    REGISTER_HEADING("authHosted.register.heading"),
+    REGISTER_LAST_NAME_LABEL("authHosted.register.lastNameLabel"),
+    REGISTER_PASSWORD_LABEL("authHosted.register.passwordLabel"),
+    REGISTER_POLICY_HINT("authHosted.register.policyHint"),
+    REGISTER_SIGN_IN_LINK("authHosted.register.signInLink"),
+    REGISTER_SUBTITLE("authHosted.register.subtitle"),
+    REGISTER_UNAVAILABLE("authHosted.register.unavailable"),
+
+    // Resetting a password
+
+    RESET_PASSWORD_CHOOSE_DIFFERENT("authHosted.resetPassword.chooseDifferent"),
+    RESET_PASSWORD_CONFIRM_LABEL("authHosted.resetPassword.confirmLabel"),
+    RESET_PASSWORD_ENTER_SAME_TWICE("authHosted.resetPassword.enterSameTwice"),
+    RESET_PASSWORD_MISMATCH("authHosted.resetPassword.mismatch"),
+    RESET_PASSWORD_PASSWORD_LABEL("authHosted.resetPassword.passwordLabel"),
+    RESET_PASSWORD_POLICY_HINT("authHosted.resetPassword.policyHint"),
+    RESET_PASSWORD_REFUSED_EXPIRED_BODY("authHosted.resetPassword.refused.expired.body"),
+    RESET_PASSWORD_REFUSED_EXPIRED_TITLE("authHosted.resetPassword.refused.expired.title"),
+    RESET_PASSWORD_REFUSED_INVALID_BODY("authHosted.resetPassword.refused.invalid.body"),
+    RESET_PASSWORD_REFUSED_INVALID_TITLE("authHosted.resetPassword.refused.invalid.title"),
+    RESET_PASSWORD_REFUSED_REPLACED_BODY("authHosted.resetPassword.refused.replaced.body"),
+    RESET_PASSWORD_REFUSED_REPLACED_TITLE("authHosted.resetPassword.refused.replaced.title"),
+    RESET_PASSWORD_REFUSED_USED_BODY("authHosted.resetPassword.refused.used.body"),
+    RESET_PASSWORD_REFUSED_USED_TITLE("authHosted.resetPassword.refused.used.title"),
+    RESET_PASSWORD_REQUEST_NEW_LINK("authHosted.resetPassword.requestNewLink"),
+    RESET_PASSWORD_SUBMIT("authHosted.resetPassword.submit"),
+    RESET_PASSWORD_SUBTITLE("authHosted.resetPassword.subtitle"),
+    RESET_PASSWORD_SUCCESS("authHosted.resetPassword.success"),
+    RESET_PASSWORD_SUCCESS_TITLE("authHosted.resetPassword.successTitle"),
+    RESET_PASSWORD_TITLE("authHosted.resetPassword.title"),
+
+    // Around the card
+
+    SHELL_ATTRIBUTION("authHosted.shell.attribution"),
+    SHELL_COPIED("authHosted.shell.copied"),
+    SHELL_COPY("authHosted.shell.copy"),
+    SHELL_HIDE("authHosted.shell.hide"),
+    SHELL_NEED_HELP("authHosted.shell.needHelp"),
+    SHELL_PRIVACY("authHosted.shell.privacy"),
+    SHELL_SHOW("authHosted.shell.show"),
+    SHELL_TERMS("authHosted.shell.terms"),
+
+    // Steps
+
+    STEPS_COUNT("authHosted.steps.count"),
+    STEPS_DONE("authHosted.steps.done"),
+    STEPS_PROGRESS("authHosted.steps.progress"),
+
+    // Verifying an email by link
+
+    VERIFY_EMAIL_ALREADY_VERIFIED_TITLE("authHosted.verifyEmail.alreadyVerifiedTitle"),
+    VERIFY_EMAIL_BODY("authHosted.verifyEmail.body"),
+    VERIFY_EMAIL_REFUSED_EXPIRED_BODY("authHosted.verifyEmail.refused.expired.body"),
+    VERIFY_EMAIL_REFUSED_EXPIRED_TITLE("authHosted.verifyEmail.refused.expired.title"),
+    VERIFY_EMAIL_REFUSED_INVALID_BODY("authHosted.verifyEmail.refused.invalid.body"),
+    VERIFY_EMAIL_REFUSED_INVALID_TITLE("authHosted.verifyEmail.refused.invalid.title"),
+    VERIFY_EMAIL_REFUSED_REPLACED_BODY("authHosted.verifyEmail.refused.replaced.body"),
+    VERIFY_EMAIL_REFUSED_REPLACED_TITLE("authHosted.verifyEmail.refused.replaced.title"),
+    VERIFY_EMAIL_RESEND_BUTTON("authHosted.verifyEmail.resendButton"),
+    VERIFY_EMAIL_RESENT_BODY("authHosted.verifyEmail.resentBody"),
+    VERIFY_EMAIL_RESENT_TITLE("authHosted.verifyEmail.resentTitle"),
+    VERIFY_EMAIL_SUCCESS("authHosted.verifyEmail.success"),
+    VERIFY_EMAIL_SUCCESS_TITLE("authHosted.verifyEmail.successTitle"),
+    VERIFY_EMAIL_TITLE("authHosted.verifyEmail.title"),
+    VERIFY_EMAIL_VERIFY("authHosted.verifyEmail.verify"),
+
+    // The phone form's own
+
+    FORM_RESET_SUBTITLE("authHosted.formReset.subtitle"),
+    FORM_RESET_SEND("authHosted.formReset.send"),
+    FORM_RESET_CODE_BODY("authHosted.formReset.codeBody"),
+    FORM_RESET_CODE_LABEL("authHosted.formReset.codeLabel"),
+    FORM_RESET_CODE_RESENT("authHosted.formReset.codeResent"),
+    FORM_RESET_RESEND("authHosted.formReset.resend"),
+    FORM_RESET_CODE_INVALID("authHosted.formReset.codeInvalid"),
+    COMMON_CANCEL("authHosted.common.cancel"),
+    COMMON_OFFLINE("authHosted.common.offline"),
+}
