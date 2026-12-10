@@ -63,8 +63,9 @@ public data class CanopyCatalogLook(
 /**
  * Every state the screen tests draw, listed by group, the account form's after the sign-in form's,
  * then the loading and failed-load states; tapping one shows it full screen, drawn by the real
- * views, where typing works but nothing is sent. Debug builds only: the published library has no
- * catalog.
+ * views, where typing works but nothing is sent. On a state with a way back, the system's back is
+ * taken as the forms take it, and opens the first state of the group the way back leads to. Debug
+ * builds only: the published library has no catalog.
  *
  * @param config the configuration as `GET /v1/identity/auth/config` answers it (its `data`).
  * @param text the words as `GET /v1/identity/auth/config/text` answers it (its `data`).
@@ -131,7 +132,12 @@ public fun CanopySignInCatalog(
             Modifier.weight(1f)
                 .then(if (switches.bare) Modifier else Modifier.consumeWindowInsets(top))
         ) {
-            CatalogScreen(loaded, entry, switches)
+            CatalogScreen(loaded, entry, switches) { action ->
+                val group =
+                    if (action == FormAction.BackToSecurity) "account-security" else "sign-in"
+
+                shown = loaded.groups.first { it.first == group }.second.first().id
+            }
         }
     }
 }
@@ -331,7 +337,12 @@ private fun CatalogSwitches(
 }
 
 @Composable
-private fun CatalogScreen(catalog: SignInCatalog, entry: CatalogEntry, look: CanopyCatalogLook) {
+private fun CatalogScreen(
+    catalog: SignInCatalog,
+    entry: CatalogEntry,
+    look: CanopyCatalogLook,
+    back: (FormAction) -> Unit,
+) {
     val text = if (look.rightToLeft) catalog.rightToLeft else catalog.text
     val theme = if (look.brand) catalog.brandTheme else catalog.theme
     val appearance =
@@ -376,9 +387,13 @@ private fun CatalogScreen(catalog: SignInCatalog, entry: CatalogEntry, look: Can
                 }
                 is CatalogEntry.Account -> {
                     var fields by remember(entry) { mutableStateOf(entry.entry.fields) }
+                    val content = entry.entry.content(fields)
 
+                    // A state drawn with a request out takes back and does nothing, as the form
+                    // does.
+                    SystemBack(content.backAction) { if (entry.entry.activity == null) back(it) }
                     ScreenView(
-                        entry.entry.content(fields),
+                        content,
                         theme,
                         appearance,
                         fields,
@@ -406,6 +421,7 @@ private fun CatalogScreen(catalog: SignInCatalog, entry: CatalogEntry, look: Can
                         )
                     val content = screens.marked(screens.describe(entry.state), entry.state.invalid)
 
+                    SystemBack(content.backAction) { if (entry.activity == null) back(it) }
                     ScreenView(
                         content,
                         theme,

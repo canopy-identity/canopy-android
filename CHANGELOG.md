@@ -87,8 +87,18 @@ Each released version's section is the body of its GitHub Release, verbatim.
 - `RefusalDetails`: what a refusal names beyond its code: the sign-up fields
   it refused, and `effectiveTo`, when the access an invitation offered ended.
 
+- In the forms, the system's back goes back inside the form on a screen that
+  shows a way back, doing what that link does: a change screen of the account
+  form goes back to the security settings, and a sign-in screen with a back
+  link goes back to signing in. While a request is out it does nothing, as the
+  link does. On a screen with no way back, and with only Cancel, back is the
+  app's, with its predictive back animation.
+
 ### Changed
 
+- The forms' library declares `androidx.activity:activity` 1.9.0, the version
+  the SDK and Compose already resolve, for the system's back; the modules an
+  app resolves do not change.
 - The SDK depends on `androidx.credentials:credentials` and
   `androidx.credentials:credentials-play-services-auth` 1.6.0, for the passkey
   prompts. They add the modules listed in `canopy/runtime-dependencies.txt` and

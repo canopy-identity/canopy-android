@@ -173,6 +173,13 @@ internal class SignInModel(
                 Phase.Ready -> state?.let { screens?.describe(it) }
             }
 
+    /**
+     * What the system's back runs on the screen drawn now: its way back, the link drawn with the
+     * back arrow, or `null` when it has none and back is the app's.
+     */
+    val backAction: FormAction?
+        get() = content?.backAction
+
     val language: String?
         get() = words?.text?.language
 

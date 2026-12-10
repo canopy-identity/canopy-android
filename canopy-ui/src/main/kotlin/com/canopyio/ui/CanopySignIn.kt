@@ -121,6 +121,9 @@ public fun CanopySignIn(
         }
     }
 
+    // The system's back runs the screen's way back while it shows one.
+    SystemBack(model.backAction, model::perform)
+
     Box(modifier.fillMaxSize()) { FormBody(model, appearance) }
 }
 

@@ -7,10 +7,12 @@
 # direction, so a dependency, or a new version of one, is added here on
 # purpose or not at all.
 #
-# The form declares four dependencies of its own: the SDK (the canopy module,
-# canopy/runtime-dependencies.txt), Compose UI and Compose Foundation, and
+# The form declares five dependencies of its own: the SDK (the canopy module,
+# canopy/runtime-dependencies.txt), Compose UI and Compose Foundation,
 # AndroidX Lifecycle's ViewModel with its SavedStateHandle, at the version
-# Compose itself requires. Every other line is something one of them requires.
+# Compose itself requires, and AndroidX Activity, for the system's back, at the
+# version the SDK and Compose already require. Every other line is something
+# one of them requires.
 
 # The SDK's own dependencies, at the versions canopy/runtime-dependencies.txt
 # lists.

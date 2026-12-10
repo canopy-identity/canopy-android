@@ -498,6 +498,9 @@ internal class FakeAccountCalls(
 
     /** Set to hold a revoke of a session until it is completed. */
     var revokeGate: CompletableDeferred<Unit>? = null
+
+    /** Set to hold a request to change the address until it is completed. */
+    var emailChangeGate: CompletableDeferred<Unit>? = null
     val sessionChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 
     fun calls(name: String): List<String> = made.filter { it == name || it.startsWith("$name ") }
@@ -613,6 +616,7 @@ internal class FakeAccountCalls(
         currentPassword: String?,
         language: String?,
     ) {
+        emailChangeGate?.await()
         change("request_email_change $newEmail ${currentPassword ?: "-"} ${language ?: "-"}")
     }
 

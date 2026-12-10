@@ -43,6 +43,10 @@ compose = "1.11.4"
 # version Compose 1.11.4 already resolves (its runtime-saveable asks for
 # lifecycle-runtime-compose 2.9.4), so naming it adds no new version.
 lifecycle = "2.9.4"
+# AndroidX Activity, for the system's back the forms take while a screen shows
+# its way back (OnBackPressedDispatcher). 1.9.0 is the version the SDK and
+# Compose 1.11.4 already resolve, so naming it adds no new version.
+activity = "1.9.0"
 junit = "4.13.2"
 # Android ships org.json; the JVM that runs the unit tests does not, and the
 # android.jar the tests compile against has only stubs of it. Tests only.
@@ -56,6 +60,7 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
+androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
 androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
 junit = { module = "junit:junit", version.ref = "junit" }
 org-json = { module = "org.json:json", version.ref = "orgJson" }

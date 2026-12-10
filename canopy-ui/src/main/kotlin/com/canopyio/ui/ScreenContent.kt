@@ -42,6 +42,19 @@ internal data class ScreenContent(
     val blocks: List<Block>
         get() = flattened(sections.flatten())
 
+    /**
+     * What the screen's way back runs, the link drawn with the back arrow: the one above the
+     * heading, else one among the blocks. `null` when the screen has none; Cancel is never one.
+     */
+    val backAction: FormAction?
+        get() =
+            (back
+                    ?: blocks
+                        .filterIsInstance<Block.Links>()
+                        .flatMap { it.links }
+                        .firstOrNull { it.back })
+                ?.action
+
     companion object {
         fun flattened(blocks: List<Block>): List<Block> = blocks.flatMap { block ->
             when (block) {

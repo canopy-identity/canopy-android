@@ -62,11 +62,13 @@ passkey and security key prompts, which the Play services artifact runs below
 Android 14, where the platform has no Credential Manager. The rest of the list
 is what those four and Kotlin require.
 
-The form declares three of its own beside the SDK: Compose UI, for the
+The form declares four of its own beside the SDK: Compose UI, for the
 runtime, `ComposeView`, text and graphics; Compose Foundation, for its text
-fields, scrolling and pressable rows; and Lifecycle's ViewModel with
+fields, scrolling and pressable rows; Lifecycle's ViewModel with
 SavedStateHandle, which keep its place through a rotation and the process
-being ended. The rest of its list is what those three require.
+being ended; and Activity, whose back dispatcher lets the system's back run a
+screen's way back, at the version the SDK and Compose already resolve. The
+rest of its list is what those four require.
 
 Anything the SDK depends on is resolved into every app that installs it, so a
 dependency is added on purpose, with the allowlist changed in the same pull

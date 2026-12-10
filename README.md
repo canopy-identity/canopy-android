@@ -291,7 +291,7 @@ fun SignInScreen(client: CanopyDirectClient, showHome: () -> Unit) {
 }
 ```
 
-The form fills the space it is given, draws its own background and scrolls above the keyboard, so it can be a destination, a dialog or part of a layout. It never closes itself: when it reports an outcome, the app moves on. It must be drawn inside an activity or fragment, whose view model store holds it. In an app built with views, `CanopySignInView` is the same form as an Android view:
+The form fills the space it is given, draws its own background and scrolls above the keyboard, so it can be a destination, a dialog or part of a layout. It never closes itself: when it reports an outcome, the app moves on. On a screen that shows a way back to signing in, such as resetting a password, the system's back goes back to signing in as that link does; on any other screen, and with only Cancel, back is the app's. It must be drawn inside an activity or fragment, whose view model store holds it. In an app built with views, `CanopySignInView` is the same form as an Android view:
 
 ```kotlin
 import com.canopyio.ui.CanopySignInOptions
@@ -361,7 +361,7 @@ fun AccountScreen(client: CanopyDirectClient, showSignIn: () -> Unit) {
 }
 ```
 
-Like the sign-in form, it fills the space it is given, draws its own background, scrolls above the keyboard, must be drawn inside an activity or fragment, and never closes itself. It has no Cancel control: the app's own navigation leaves it. In an app built with views, `CanopyAccountView` is the same form as an Android view, with `client`, `options`, `appearance` and `onOutcome` to set.
+Like the sign-in form, it fills the space it is given, draws its own background, scrolls above the keyboard, must be drawn inside an activity or fragment, and never closes itself. It has no Cancel control: the app's own navigation leaves it. On a change screen the system's back goes back to the security settings, as **Back to Security settings** does; on the tabs, back is the app's. In an app built with views, `CanopyAccountView` is the same form as an Android view, with `client`, `options`, `appearance` and `onOutcome` to set.
 
 - **Where it opens.** `CanopyAccountOptions.initialScreen` is `CanopyAccountStart.SECURITY` (the default) or `CanopyAccountStart.PROFILE`; tabs move between the two.
 - **Options.** `CanopyAccountOptions` also sets the `language` (else the device's first language the Environment offers, else its default; emails the form sends are written in it), the `returnUrl` linking a social account comes back to, and `onScreenChange`, called with each `CanopyAccountScreen` the form moves to.
