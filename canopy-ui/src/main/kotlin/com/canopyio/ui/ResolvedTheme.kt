@@ -1,6 +1,8 @@
 package com.canopyio.ui
 
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -11,6 +13,8 @@ import com.canopyio.DirectAuthThemeLogo
 import com.canopyio.DirectAuthThemeMetrics
 import com.canopyio.DirectAuthThemeShadowLayer
 import com.canopyio.DirectAuthThemeStatus
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /** A theme color read from its hex, or the text color where the hex is unreadable. */
 internal fun hexColor(hex: String, opacity: Double? = null): Color? {
@@ -44,6 +48,62 @@ internal fun hexColor(hex: String, opacity: Double? = null): Color? {
         blue = (rgb and 0xFF) / 255f,
         alpha = alpha.toFloat(),
     )
+}
+
+/**
+ * The shades the hosted pages' palette derives from a button color, as Canopy derives the
+ * Environment's own (`brandPalette`): each channel mixed in sRGB and rounded to a whole step, as
+ * the palette's hex mixing does.
+ */
+internal object AccentShades {
+    /**
+     * The pressed fill (the theme's hover): a dark color lightened 16% toward white, any other
+     * darkened 12% toward black.
+     */
+    fun pressed(accent: Color): Color =
+        if (luminance(accent) < DARK_LUMINANCE) mix(accent, Color.White, LIGHTEN)
+        else mix(accent, Color.Black, DARKEN)
+
+    /** Hover and selected backgrounds: the link color 93% of the way to the card. */
+    fun tint(link: Color, card: Color): Color = mix(link, card, TINT)
+
+    /** Tinted borders: the link color 80% of the way to the card. */
+    fun tintStrong(link: Color, card: Color): Color = mix(link, card, TINT_STRONG)
+
+    /** `from` moved `amount` (0 to 1) of the way toward `to`, opaque, in sRGB. */
+    fun mix(from: Color, to: Color, amount: Float): Color {
+        val a = from.convert(ColorSpaces.Srgb)
+        val b = to.convert(ColorSpaces.Srgb)
+        val channel = { a: Float, b: Float ->
+            val step = (a * 255f + (b * 255f - a * 255f) * amount).roundToInt().coerceIn(0, 255)
+
+            step / 255f
+        }
+
+        return Color(
+            red = channel(a.red, b.red),
+            green = channel(a.green, b.green),
+            blue = channel(a.blue, b.blue),
+        )
+    }
+
+    /** WCAG relative luminance, from 0 to 1. */
+    fun luminance(color: Color): Double {
+        val srgb = color.convert(ColorSpaces.Srgb)
+        val linear = { c: Float ->
+            val s = (c * 255f).roundToInt() / 255.0
+
+            if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+
+        return 0.2126 * linear(srgb.red) + 0.7152 * linear(srgb.green) + 0.0722 * linear(srgb.blue)
+    }
+
+    private const val DARK_LUMINANCE = 0.18
+    private const val LIGHTEN = 0.16f
+    private const val DARKEN = 0.12f
+    private const val TINT = 0.93f
+    private const val TINT_STRONG = 0.8f
 }
 
 /** A red, green or amber status's colors. */
@@ -229,6 +289,12 @@ internal class ResolvedTheme(
 
     val colors: ResolvedColors
 
+    /**
+     * The fields' selection handles and highlight, in the focus color the cursor is drawn in: the
+     * highlight at the opacity Compose gives its own.
+     */
+    val selectionColors: TextSelectionColors
+
     val radius: ResolvedRadius
 
     val card: ResolvedCard
@@ -250,15 +316,30 @@ internal class ResolvedTheme(
         val full = metrics.card
         var colors = ResolvedColors.of(if (dark) theme.dark else theme.light)
 
-        appearance.accent?.color(dark)?.let {
-            colors = colors.copy(button = it, focus = it, link = it)
-        }
         appearance.buttonText?.color(dark)?.let { colors = colors.copy(buttonText = it) }
         appearance.background?.color(dark)?.let { colors = colors.copy(background = it) }
         appearance.surface?.color(dark)?.let { colors = colors.copy(surface = it) }
         appearance.text?.color(dark)?.let { colors = colors.copy(text = it) }
+        // The shades the theme derives from its own button color are derived again from the
+        // app's, on the card in use, so no state keeps the Environment's color.
+        appearance.accent?.color(dark)?.let {
+            colors =
+                colors.copy(
+                    button = it,
+                    buttonPressed = AccentShades.pressed(it),
+                    focus = it,
+                    link = it,
+                    tint = AccentShades.tint(it, colors.surface),
+                    tintStrong = AccentShades.tintStrong(it, colors.surface),
+                )
+        }
 
         this.colors = colors
+        selectionColors =
+            TextSelectionColors(
+                handleColor = colors.focus,
+                backgroundColor = colors.focus.copy(alpha = SELECTION_OPACITY),
+            )
         radius =
             ResolvedRadius(
                 control = appearance.controlRadius ?: theme.radius.control.toFloat(),
@@ -306,6 +387,9 @@ internal class ResolvedTheme(
     }
 
     companion object {
+        /** The selection highlight's opacity over the focus color: Compose's default. */
+        const val SELECTION_OPACITY: Float = 0.4f
+
         fun isCompact(width: Float, theme: DirectAuthTheme): Boolean =
             width < theme.metrics.compact.breakpoint
 

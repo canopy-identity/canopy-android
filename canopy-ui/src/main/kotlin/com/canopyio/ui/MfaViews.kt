@@ -204,11 +204,11 @@ private fun MethodRowView(theme: ResolvedTheme, row: MethodRow, perform: (FormAc
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(Stylesheet.Method.DETAIL_GAP.dp),
         ) {
-            BasicText(
+            WholeWordsText(
                 row.title,
-                style = theme.body(rows.titleFontSize, colors.text, rows.titleFontWeight),
+                theme.body(rows.titleFontSize, colors.text, rows.titleFontWeight),
             )
-            BasicText(row.detail, style = theme.body(rows.detailFontSize, colors.textMuted))
+            WholeWordsText(row.detail, theme.body(rows.detailFontSize, colors.textMuted))
         }
     }
 }

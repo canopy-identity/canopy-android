@@ -41,6 +41,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +69,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
@@ -77,6 +79,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -96,6 +99,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /** What every block reads: the look, what has been typed, focus, and the form's actions. */
 internal class BlockContext(
@@ -416,43 +420,47 @@ internal fun FieldView(
                         }
                     }
 
-                    if (block.reveal != null) {
-                        BasicSecureTextField(
-                            state = state,
-                            modifier = fieldModifier,
-                            enabled = enabled,
-                            textStyle = style,
-                            keyboardOptions = keyboard,
-                            onKeyboardAction = onKeyboardAction,
-                            cursorBrush = SolidColor(theme.colors.focus),
-                            decorator = decorator,
-                            textObfuscationMode =
-                                if (hidden) TextObfuscationMode.RevealLastTyped
-                                else TextObfuscationMode.Visible,
-                        )
-                    } else {
-                        BasicTextField(
-                            state = state,
-                            modifier = fieldModifier,
-                            enabled = enabled,
-                            readOnly = block.readOnly,
-                            inputTransformation =
-                                block.maxLength?.let { InputTransformation.maxLength(it) },
-                            textStyle = style,
-                            keyboardOptions = keyboard,
-                            onKeyboardAction = onKeyboardAction,
-                            lineLimits =
-                                if (longText) {
-                                    TextFieldLineLimits.MultiLine(
-                                        minHeightInLines = 1,
-                                        maxHeightInLines = Int.MAX_VALUE,
-                                    )
-                                } else {
-                                    TextFieldLineLimits.SingleLine
-                                },
-                            cursorBrush = SolidColor(theme.colors.focus),
-                            decorator = decorator,
-                        )
+                    CompositionLocalProvider(
+                        LocalTextSelectionColors provides theme.selectionColors
+                    ) {
+                        if (block.reveal != null) {
+                            BasicSecureTextField(
+                                state = state,
+                                modifier = fieldModifier,
+                                enabled = enabled,
+                                textStyle = style,
+                                keyboardOptions = keyboard,
+                                onKeyboardAction = onKeyboardAction,
+                                cursorBrush = SolidColor(theme.colors.focus),
+                                decorator = decorator,
+                                textObfuscationMode =
+                                    if (hidden) TextObfuscationMode.RevealLastTyped
+                                    else TextObfuscationMode.Visible,
+                            )
+                        } else {
+                            BasicTextField(
+                                state = state,
+                                modifier = fieldModifier,
+                                enabled = enabled,
+                                readOnly = block.readOnly,
+                                inputTransformation =
+                                    block.maxLength?.let { InputTransformation.maxLength(it) },
+                                textStyle = style,
+                                keyboardOptions = keyboard,
+                                onKeyboardAction = onKeyboardAction,
+                                lineLimits =
+                                    if (longText) {
+                                        TextFieldLineLimits.MultiLine(
+                                            minHeightInLines = 1,
+                                            maxHeightInLines = Int.MAX_VALUE,
+                                        )
+                                    } else {
+                                        TextFieldLineLimits.SingleLine
+                                    },
+                                cursorBrush = SolidColor(theme.colors.focus),
+                                decorator = decorator,
+                            )
+                        }
                     }
                 }
 
@@ -680,6 +688,38 @@ internal fun FieldBox(
 // Buttons
 
 /**
+ * What a button shows and says: while its request is out, its busy words; for a moment after it did
+ * its work, its done words beside a tick, as the web form's copy button says Copied; else its label
+ * and icon.
+ */
+internal data class ButtonFace(
+    val label: String,
+    val icon: FormIcon?,
+    /** The tick in place of the icon, beside the done words. */
+    val ticked: Boolean,
+    /** What a screen reader says. */
+    val spoken: String,
+) {
+    companion object {
+        fun of(block: ButtonBlock, done: Boolean): ButtonFace {
+            val doneLabel = block.doneLabel
+
+            return when {
+                block.busy ->
+                    ButtonFace(
+                        block.busyLabel ?: block.label,
+                        null,
+                        false,
+                        block.busyLabel ?: block.accessibilityLabel,
+                    )
+                done && doneLabel != null -> ButtonFace(doneLabel, null, true, doneLabel)
+                else -> ButtonFace(block.label, block.icon, false, block.accessibilityLabel)
+            }
+        }
+    }
+}
+
+/**
  * A button, as `.hp-button` and its kinds draw it: busy with a spinner, faded while a request is
  * out.
  */
@@ -699,6 +739,18 @@ internal fun ButtonView(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val inactive = block.disabled || block.busy
+
+    // The button did its work a moment ago, and says so.
+    var done by remember(block.doneLabel) { mutableStateOf(false) }
+    val face = ButtonFace.of(block, done)
+
+    LaunchedEffect(done) {
+        if (done) {
+            delay(Stylesheet.Copy.COPIED_FOR_MILLIS)
+            done = false
+        }
+    }
+
     val (fill, text, edge) =
         when (block.style) {
             ButtonStyle.PRIMARY ->
@@ -729,8 +781,6 @@ internal fun ButtonView(
         }
     val fontSize = if (small) Stylesheet.SmallButton.FONT_SIZE.toDouble() else buttons.fontSize
     val shape = RoundedCornerShape(theme.radius.control.dp)
-    val spoken =
-        if (block.busy) block.busyLabel ?: block.accessibilityLabel else block.accessibilityLabel
 
     Box(
         modifier
@@ -751,10 +801,19 @@ internal fun ButtonView(
                 role = Role.Button,
             ) {
                 perform(block.action)
+
+                if (block.doneLabel != null) {
+                    done = true
+                }
             }
             .clearAndSetSemantics {
-                contentDescription = spoken
+                contentDescription = face.spoken
                 role = Role.Button
+
+                // A button that says it did its work is read out when its words change.
+                if (block.doneLabel != null) {
+                    liveRegion = LiveRegionMode.Polite
+                }
 
                 if (inactive) {
                     disabled()
@@ -771,12 +830,11 @@ internal fun ButtonView(
     ) {
         val words = { label: String, lineHeight: Double ->
             @Composable {
-                BasicText(
+                WholeWordsText(
                     label,
-                    style =
-                        theme
-                            .body(fontSize, text, buttons.fontWeight, lineHeight)
-                            .copy(textAlign = TextAlign.Center),
+                    theme
+                        .body(fontSize, text, buttons.fontWeight, lineHeight)
+                        .copy(textAlign = TextAlign.Center),
                 )
             }
         }
@@ -788,7 +846,7 @@ internal fun ButtonView(
                     horizontalArrangement = Arrangement.spacedBy(buttons.gap.dp),
                 ) {
                     Spinner(scaled(Stylesheet.Button.SPINNER_SIZE), text)
-                    words(block.busyLabel ?: block.label, theme.metrics.text.lineHeight)()
+                    words(face.label, theme.metrics.text.lineHeight)()
                 }
             block.style == ButtonStyle.SOCIAL -> {
                 // The mark, the words centred, and a column as wide as the mark on the end side.
@@ -805,20 +863,28 @@ internal fun ButtonView(
                     Spacer(Modifier.size(mark))
                 }
             }
-            block.icon != null ->
+            face.ticked ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(buttons.gap.dp),
+                ) {
+                    StrokedMark(FormIcons.TICK, scaled(Stylesheet.Link.ICON_SIZE), text)
+                    words(face.label, theme.metrics.text.lineHeight)()
+                }
+            face.icon != null ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(buttons.gap.dp),
                 ) {
                     StrokedMark(
-                        FormIcons.shapes(block.icon),
+                        FormIcons.shapes(face.icon),
                         scaled(Stylesheet.Link.ICON_SIZE),
                         text,
-                        mirrored = FormIcons.mirrors(block.icon),
+                        mirrored = FormIcons.mirrors(face.icon),
                     )
-                    words(block.label, theme.metrics.text.lineHeight)()
+                    words(face.label, theme.metrics.text.lineHeight)()
                 }
-            else -> words(block.label, theme.metrics.text.lineHeight)()
+            else -> words(face.label, theme.metrics.text.lineHeight)()
         }
     }
 }
@@ -908,7 +974,7 @@ internal fun LinkView(
             .semantics(mergeDescendants = true) { contentDescription = link.accessibilityLabel }
 
     if (!link.back) {
-        BasicText(link.label, tapped, style = style)
+        WholeWordsText(link.label, style, tapped)
 
         return
     }
@@ -925,7 +991,7 @@ internal fun LinkView(
             theme.colors.link,
             mirrored = FormIcons.mirrors(FormIcon.BACK),
         )
-        BasicText(link.label, style = style)
+        WholeWordsText(link.label, style)
     }
 }
 

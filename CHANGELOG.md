@@ -105,6 +105,22 @@ Each released version's section is the body of its GitHub Release, verbatim.
   destructures one adds a name for it; reading its properties by name changes
   nothing.
 
+### Fixed
+
+- In the forms, the recovery codes' Copy button says Copied beside a tick for
+  two seconds after it copies, and TalkBack reads the change, as the
+  authenticator key's Copy and the web form's do.
+- With `CanopyFormAppearance(accent = ...)`, the main button's pressed fill,
+  the secondary button's pressed fill and the selected and tinted panels are
+  derived from the app's accent on the card in use, as Canopy derives them
+  from the Environment's own color, rather than keeping the Environment's.
+- The forms' text fields draw their selection handles and highlight in the
+  form's focus color, the cursor's, rather than Compose's default blue.
+- In the forms, a button's, a link's and a method row's words wrap only
+  between words: at the largest text sizes a word too wide for its button is
+  set smaller, down to half its size, rather than broken across two lines
+  ("Contin" over "ue"). Words that fit are set as before.
+
 ## [0.2.1] - 2026-12-05
 
 ### Changed

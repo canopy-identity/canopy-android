@@ -615,6 +615,27 @@ class MfaScreensTest {
     }
 
     @Test
+    fun copySaysCopiedBesideATickForAMomentAfterItCopied() {
+        val copy = draw(recovery()).button(FormAction.Copy(codes.joinToString("\n")))
+
+        assertEquals(
+            ButtonFace(t(WordingKey.SHELL_COPY), FormIcon.COPY, false, copy.accessibilityLabel),
+            ButtonFace.of(copy, done = false),
+        )
+        assertEquals(
+            ButtonFace(t(WordingKey.SHELL_COPIED), null, true, t(WordingKey.SHELL_COPIED)),
+            ButtonFace.of(copy, done = true),
+        )
+    }
+
+    @Test
+    fun aButtonWithNoDoneWordsKeepsItsLabelAfterItsWork() {
+        val share = draw(recovery()).button(FormAction.Share(codes.joinToString("\n")))
+
+        assertEquals(ButtonFace.of(share, done = false), ButtonFace.of(share, done = true))
+    }
+
+    @Test
     fun copyAndShareStandSideBySideAsEqualSecondaryButtons() {
         val actions = draw(recovery()).blocks.filterIsInstance<Block.Actions>().single()
 
