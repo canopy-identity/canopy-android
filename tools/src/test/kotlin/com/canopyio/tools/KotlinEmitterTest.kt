@@ -2,6 +2,7 @@ package com.canopyio.tools
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -108,29 +109,149 @@ class KotlinEmitterTest {
         val error =
             assertThrows(UnsupportedSchemaException::class.java) {
                 emit(
-                    """{"ADto":{"type":"object","properties":{"a":{"type":"string","format":"uuid"}}}}""",
+                    """{"ADto":{"type":"object","properties":{"a":{"type":"string","readOnly":true}}}}""",
                     listOf("ADto"),
                 )
             }
 
-        assertEquals("ADto.a: the keyword \"format\" is not handled", error.message)
+        assertEquals("ADto.a: the keyword \"readOnly\" is not handled", error.message)
     }
 
     @Test
-    fun referenceToAnUnlistedSchemaStops() {
+    fun aReferencedSchemaIsEmittedAfterTheListedOnes() {
+        val source =
+            emit(
+                """{"ADto":{"type":"object","required":["b"],"properties":{
+                    "b":{"${'$'}ref":"#/components/schemas/BDto"}}},
+                   "BDto":{"type":"object","properties":{"c":{"type":"string"}}}}""",
+                listOf("ADto"),
+            )
+
+        assertTrue(source.contains("val b: B"))
+        assertTrue(
+            source.indexOf("internal data class A(") < source.indexOf("internal data class B(")
+        )
+    }
+
+    @Test
+    fun publicNamesComeFromTheMapAndPrefixRulesAndReachWhatTheyReferTo() {
+        val emitter =
+            KotlinEmitter(
+                document(
+                    """{"IdentityThemeDto":{"type":"object","required":["colors"],"properties":{
+                        "colors":{"${'$'}ref":"#/components/schemas/IdentityThemeColorsDto"}}},
+                       "IdentityThemeColorsDto":{"type":"object","properties":{
+                        "accent":{"type":"string"}}},
+                       "LoginDto":{"type":"object","properties":{"a":{"type":"string"}}}}"""
+                ),
+                listOf("IdentityThemeDto", "LoginDto"),
+                mapOf("IdentityThemeDto" to "Theme", "IdentityTheme*" to "Theme*"),
+            )
+        val source = emitter.emit(kotlinHeader("https://example.test/spec.json"))
+        val public = emitter.emitPublic(kotlinHeader("https://example.test/spec.json")).orEmpty()
+
+        assertEquals(listOf("Theme", "Login", "ThemeColors"), emitter.typeNames)
+        assertEquals(listOf("Theme", "ThemeColors"), emitter.publicTypeNames)
+        assertTrue(
+            public.contains(
+                "@ConsistentCopyVisibility\npublic data class Theme\ninternal constructor("
+            )
+        )
+        assertTrue(public.contains("public val colors: ThemeColors"))
+        assertTrue(public.contains("public data class ThemeColors"))
+        assertFalse(public.contains("data class Login("))
+        assertTrue(source.contains("internal data class Login("))
+        assertFalse(source.contains("data class Theme"))
+    }
+
+    @Test
+    fun publicTypesAreInTheSdkPackageAndInternalOnesImportThem() {
+        val emitter =
+            KotlinEmitter(
+                document(
+                    """{"OuterDto":{"type":"object","required":["inner"],"properties":{
+                        "inner":{"${'$'}ref":"#/components/schemas/InnerDto"}}},
+                       "InnerDto":{"type":"object","properties":{"a":{"type":"string"}}}}"""
+                ),
+                listOf("OuterDto"),
+                mapOf("InnerDto" to "Inner"),
+            )
+        val header = kotlinHeader("https://example.test/spec.json")
+        val source = emitter.emit(header)
+        val public = emitter.emitPublic(header).orEmpty()
+
+        assertTrue(
+            public.contains("// Source: https://example.test/spec.json\n\npackage com.canopyio\n")
+        )
+        assertTrue(source.contains("package com.canopyio.generated\n"))
+        assertTrue(source.contains("import com.canopyio.Inner\n"))
+        assertTrue(source.contains("val inner: Inner"))
+        // An import the file does not use is left out.
+        assertFalse(source.contains("import com.canopyio.SignupAnswer"))
+    }
+
+    @Test
+    fun noPublicSchemaMeansNoPublicFile() {
+        val emitter =
+            KotlinEmitter(
+                document("""{"ADto":{"type":"object","properties":{}}}"""),
+                listOf("ADto"),
+            )
+
+        assertNull(emitter.emitPublic(kotlinHeader("https://example.test/spec.json")))
+    }
+
+    @Test
+    fun aPublicNameHoldingDtoStops() {
         val error =
             assertThrows(UnsupportedSchemaException::class.java) {
-                emit(
-                    """{"ADto":{"type":"object","properties":{"b":{"${'$'}ref":"#/components/schemas/BDto"}}},
-                       "BDto":{"type":"object","properties":{}}}""",
+                KotlinEmitter(
+                    document("""{"ADto":{"type":"object","properties":{}}}"""),
                     listOf("ADto"),
+                    mapOf("ADto" to "ADto"),
                 )
             }
 
         assertEquals(
-            "ADto.b: refers to BDto, which is not listed; add it to tools/sources.json",
+            "ADto: makes the public name ADto, which holds Dto; give it a name in the public " +
+                "map of tools/sources.json",
             error.message,
         )
+    }
+
+    @Test
+    fun twoSchemasMakingOneNameStop() {
+        val error =
+            assertThrows(UnsupportedSchemaException::class.java) {
+                KotlinEmitter(
+                    document(
+                        """{"ADto":{"type":"object","properties":{}},
+                           "BDto":{"type":"object","properties":{}}}"""
+                    ),
+                    listOf("ADto", "BDto"),
+                    mapOf("BDto" to "A"),
+                )
+            }
+
+        assertEquals(
+            "BDto: makes the Kotlin name A, as ADto does; give one a name in the public map of " +
+                "tools/sources.json",
+            error.message,
+        )
+    }
+
+    @Test
+    fun answersToSignupFieldsAreReadAsSignupAnswers() {
+        val source =
+            emit(
+                """{"ADto":{"type":"object","properties":{"profile":{"type":"object",
+                    "additionalProperties":{"oneOf":[{"type":"string"},{"type":"number"},
+                    {"type":"boolean"}]}}}}}""",
+                listOf("ADto"),
+            )
+
+        assertTrue(source.contains("val profile: Map<String, SignupAnswer>?"))
+        assertTrue(source.contains("import com.canopyio.SignupAnswer"))
     }
 
     @Test

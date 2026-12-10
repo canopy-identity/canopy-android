@@ -1,8 +1,8 @@
 // GENERATED FILE: do not edit.
 //
 // Produced by `./gradlew :tools:generate` from Canopy's published OpenAPI document, for the
-// schemas listed in tools/sources.json. Edit the API, not this file:
-// `./gradlew :tools:generate --args=--check` fails when it is stale, so a hand edit is
+// schemas listed in tools/sources.json and every schema they refer to. Edit the API, not this
+// file: `./gradlew :tools:generate --args=--check` fails when it is stale, so a hand edit is
 // reverted by the next run.
 //
 // Source: https://canopy-io.com/openapi/oauth.json
@@ -126,6 +126,7 @@ internal data class OpenIdConfigurationResponse(
         return json
     }
 
+    /** Reading the value from the JSON object the API sends. */
     companion object {
         /** Reads the JSON object the API sends; throws `JSONException` if it does not match. */
         fun fromJson(json: JSONObject): OpenIdConfigurationResponse =
@@ -397,6 +398,7 @@ internal data class OAuthTokenResponse(
         return json
     }
 
+    /** Reading the value from the JSON object the API sends. */
     companion object {
         /** Reads the JSON object the API sends; throws `JSONException` if it does not match. */
         fun fromJson(json: JSONObject): OAuthTokenResponse =
@@ -453,6 +455,7 @@ internal data class OAuthErrorResponse(
         return json
     }
 
+    /** Reading the value from the JSON object the API sends. */
     companion object {
         /** Reads the JSON object the API sends; throws `JSONException` if it does not match. */
         fun fromJson(json: JSONObject): OAuthErrorResponse =

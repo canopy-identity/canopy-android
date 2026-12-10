@@ -1,6 +1,8 @@
 package com.canopyio.support
 
 import com.canopyio.CanopyError
+import com.canopyio.RefusalDetails
+import com.canopyio.generated.SignupFieldsRefusalData
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -129,6 +131,7 @@ internal object HttpReading {
                     null,
                     response.status,
                     retryAfter(response),
+                    null,
                 )
             }
 
@@ -162,7 +165,32 @@ internal object HttpReading {
             failure["message"] as? String,
             response.status,
             retryAfter(response),
+            details(failure["data"]),
         )
+    }
+
+    /**
+     * What a refusal's `error.data` names that a caller acts on: the sign-up fields refused. A
+     * `data` of another shape names nothing.
+     */
+    fun details(data: Any?): RefusalDetails? {
+        if (data !is Map<*, *>) {
+            return null
+        }
+
+        val fields =
+            try {
+                SignupFieldsRefusalData.fromJson(JSONObject(Json.write(data))).fields
+            } catch (_: JSONException) {
+                null
+            }
+        val effectiveTo = data["effective_to"] as? String
+
+        if (fields == null && effectiveTo == null) {
+            return null
+        }
+
+        return RefusalDetails(fields.orEmpty(), effectiveTo)
     }
 
     /**
@@ -179,6 +207,7 @@ internal object HttpReading {
                 body["error_description"] as? String,
                 response.status,
                 retryAfter(response),
+                null,
             )
         }
 

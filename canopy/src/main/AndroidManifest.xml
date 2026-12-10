@@ -14,6 +14,16 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!--
+            Holds the place of the Direct API client's passkey and security key
+            prompt in the app's task, and opens Credential Manager over it.
+        -->
+        <activity
+            android:name="com.canopyio.directlogin.PasskeyActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
             Receives the redirect. The app names its private-use scheme in the
             canopyRedirectScheme manifest placeholder.
         -->

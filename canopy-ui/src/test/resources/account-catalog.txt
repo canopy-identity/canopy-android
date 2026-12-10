@@ -1,0 +1,1794 @@
+== account-security/two-step-off
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off~no-passkeys
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-error
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: error: Something went wrong. Please try again.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/no-two-step
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/no-two-step~set-password-email-managed
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test · Managed by your organization's single sign-on."
+      row "Password" icon LOCK detail "Not set · You sign in another way. You can add a password too." button "Set password"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-on-trusted
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+      row "GitHub" provider GITHUB detail "Not linked" button "Link"
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "YubiKey 5C" icon KEY badges WARNING "No longer accepted here" detail "Security key or passkey · Never used" menu "YubiKey 5C actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "8 of 10 left · each works once" link "New codes"
+      foot "Methods: 2 · No longer accepted: 1" bold "2" bold "1" [SECONDARY "Add method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-security/two-step-on-trusted~no-return-url
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "YubiKey 5C" icon KEY badges WARNING "No longer accepted here" detail "Security key or passkey · Never used" menu "YubiKey 5C actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "8 of 10 left · each works once" link "New codes"
+      foot "Methods: 2 · No longer accepted: 1" bold "2" bold "1" [SECONDARY "Add method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-security/two-step-on-trusted~busy
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+      row "GitHub" provider GITHUB detail "Not linked" button "Link"
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "YubiKey 5C" icon KEY badges WARNING "No longer accepted here" detail "Security key or passkey · Never used" menu "YubiKey 5C actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "8 of 10 left · each works once" link "New codes"
+      foot "Methods: 2 · No longer accepted: 1" bold "2" bold "1" [SECONDARY "Add method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger disabled)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger disabled)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger disabled)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger disabled)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger disabled)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-security/two-step-on-trusted-alert-success
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: That device is signed out.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+      row "GitHub" provider GITHUB detail "Not linked" button "Link"
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "YubiKey 5C" icon KEY badges WARNING "No longer accepted here" detail "Security key or passkey · Never used" menu "YubiKey 5C actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "8 of 10 left · each works once" link "New codes"
+      foot "Methods: 2 · No longer accepted: 1" bold "2" bold "1" [SECONDARY "Add method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-security/two-step-on
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "3 of 10 left · each works once" link "New codes"
+      foot "Methods: 1" bold "1"
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      foot "Sessions: 2" bold "2" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off~key-unusable
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method."
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-on-trusted~key-unusable
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "MacBook Touch ID" icon KEY detail "Passkey · Last used Nov 2, 2026" menu "MacBook Touch ID actions" (Remove danger)
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+part
+  section "Two-step verification" icon KEY badge PLAIN "On" detail "A second step after your password, like a code or a security key."
+    rows
+      row "Authenticator" icon PHONE detail "Authenticator app · Last used Nov 2, 2026" menu "Authenticator actions" (Remove danger)
+      row "YubiKey 5C" icon KEY badges WARNING "No longer accepted here" detail "Security key or passkey · Never used" menu "YubiKey 5C actions" (Remove danger)
+      row "Recovery codes" icon CODES detail "8 of 10 left · each works once" link "New codes"
+      foot "Methods: 2 · No longer accepted: 1" bold "2" bold "1"
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-profile/open
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar CLEAN "Your changes are saved when you select Save."
+== account-profile/open~names-only
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  save bar CLEAN "Your changes are saved when you select Save."
+== account-profile/managed-open
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name" shows "Ada" read-only
+      signup LastName Text "Last name" shows "Lovelace" read-only
+    detail "Your name comes from your organization's sign-in, so it can't be changed here."
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar CLEAN "Your changes are saved when you select Save."
+== account-profile/managed-open~read-only
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name" shows "Ada" read-only
+      signup LastName Text "Last name" shows "Lovelace" read-only
+    detail "Your name comes from your organization's sign-in, so it can't be changed here."
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company" shows "Analytical Engines" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+    signup Profile(key=about) LongText "About" shows "" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+    signup Profile(key=team) Text "Team" shows "Engineering" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+    signup Profile(key=seats) Number "Seats" shows "4" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+    signup Profile(key=newsletter) Checkbox "Newsletter" shows "true" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+== account-profile/edited
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar UNSAVED "2 unsaved changes" button SECONDARY "Discard" button PRIMARY "Save"
+== account-profile/edited~clean
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar CLEAN "Everything is saved."
+== account-profile/edited~saving
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name" disabled
+      signup LastName Text "Last name" optional disabled
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company" disabled
+    signup Profile(key=about) LongText "About" optional disabled
+    signup Profile(key=team) Dropdown "Team" optional disabled
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional disabled
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional disabled
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only disabled
+  save bar UNSAVED "2 unsaved changes" saving button SECONDARY "Discard" disabled button PRIMARY "Save" busy "Saving" disabled
+== account-profile/saved
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar SAVED "Your changes have been saved."
+== account-profile/open-alert-error
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+alert: error: Your profile was changed somewhere else. These are the current details.
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar CLEAN "Your changes are saved when you select Save."
+== account-profile/refused
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+focus: field Profile(key=company)
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company" error "This field is required."
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar REFUSED "Fix 1 field to save" button SECONDARY "Discard" button PRIMARY "Save"
+== account-profile/refused~two
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+focus: error summary
+wide
+part
+  error summary "Check these fields:"
+    Profile(key=company) "Company"
+    Profile(key=seats) "Seats"
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company" error "This field is required."
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" error "Enter a number between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar REFUSED "Fix 2 fields to save" button SECONDARY "Discard" button PRIMARY "Save"
+== account-profile/refused~stray
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+alert: error: Some of these fields changed since you opened this page. Check them and save again.
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company"
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar CLEAN "Your changes are saved when you select Save."
+== account-profile/edited-invalid
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: Security | [Profile]
+focus: field Profile(key=company)
+wide
+part
+  section "Your name" icon USER detail "How your name appears to the people you work with."
+    pair
+      signup FirstName Text "First name"
+      signup LastName Text "Last name" optional
+  section "Your details" icon CODES detail "The details Direct Conformance Recording keeps about you."
+    signup Profile(key=company) Text "Company" error "This field is required."
+    signup Profile(key=about) LongText "About" optional
+    signup Profile(key=team) Dropdown "Team" optional
+    signup Profile(key=seats) Number "Seats" note "Between 1 and 50." optional
+    signup Profile(key=newsletter) Checkbox "Newsletter" optional
+    signup Profile(key=employee_id) Text "Employee_id" shows "E-1815" locked "Direct Conformance Recording manages this, so it can't be changed here." read-only
+  save bar UNSAVED "1 unsaved change" button SECONDARY "Discard" button PRIMARY "Save"
+== account-ended/ended
+heading: Your session has expired
+subtitle: Sign in again from your application to continue.
+mark: CLOCK QUIET
+== account-ended/signed-out
+heading: You're signed out everywhere
+subtitle: Every device you were signed in on has been signed out. Sign in again from your application to continue.
+mark: SIGN_OUT SUCCESS
+== account-security/two-step-off-alert-success~password-set
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Your password is set. You can sign in with it now.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~password-changed
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Your password has been changed.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~email-changed
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Your email address has been changed.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~account-linked
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: GitHub is linked. You can sign in with it now.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~account-unlinked
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Google is unlinked. You can no longer sign in with it.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~method-added
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Authenticator is set up.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~method-removed
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: YubiKey 5C is removed.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~passkey-added
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: MacBook Touch ID is added. You can sign in with it now.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~codes-regenerated
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Your new recovery codes are ready. The old ones no longer work.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~devices-revoked
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Every trusted device will ask for your two-factor method next time.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-alert-success~other-sessions-signed-out
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: success: Every other device is signed out.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      foot "Sessions: 1" bold "1" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+== account-security/two-step-off-trusted-alert-error~link-taken
+heading: Security settings
+subtitle: Manage how you sign in to your account.
+tabs: [Security] | Profile
+alert: error: That GitHub account is already linked to someone else here.
+wide
+part
+  section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
+    rows
+      row "Email" icon MAIL detail "ada@example.test" button "Change"
+      row "Password" icon LOCK detail "Set" button "Change"
+      row "Passkey" icon KEY detail "Sign in with your face, fingerprint, or screen lock." button "Add"
+      row "Google" provider GOOGLE detail "ada@example.test · Linked Mar 14, 2026" menu "Google actions" (Unlink danger)
+      row "GitHub" provider GITHUB detail "Not linked" button "Link"
+part
+  section "Two-step verification" icon KEY badge WARNING "Off" detail "Anyone with your password can sign in. Add a second step to protect your account."
+    empty "No methods yet" icon KEY detail "Recovery codes come with your first method." [PRIMARY "Set up a method" icon PLUS]
+part
+  section "Where you're signed in" icon LAPTOP detail "Devices with an active session."
+    rows
+      row "Safari on iOS" icon PHONE badges PLAIN "This device" detail "Signed in Nov 2, 2026 · 203.0.113.7"
+      row "Chrome on macOS" icon LAPTOP detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Chrome on macOS actions" (Sign out danger)
+      row "Firefox on Windows" icon LAPTOP detail "Signed in Nov 2, 2026" menu "Firefox on Windows actions" (Sign out danger)
+      row "Unknown device" icon QUESTION detail "Signed in Nov 2, 2026 · 203.0.113.7" menu "Unknown device actions" (Sign out danger)
+      foot "Showing the 4 most recent of 12 sessions" bold "4" bold "12" [DANGER "Sign out everywhere else" icon SIGN_OUT]
+part
+  section "Trusted devices" icon SHIELD detail "These skip two-step verification at sign-in."
+    rows
+      row "Chrome on macOS" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Chrome on macOS actions" (Stop trusting danger)
+      row "Unnamed device" icon LAPTOP detail "Last seen Nov 20, 2026" menu "Unnamed device actions" (Stop trusting danger)
+      foot "Trusted devices: 2" bold "2" [SECONDARY "Stop trusting all devices" icon SHIELD_OFF]
+== account-password/open
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/open~busy
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" disabled
+  field Password NEW_PASSWORD "New password" disabled
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused." disabled
+  actions
+    button SECONDARY "Cancel" disabled
+    button PRIMARY "Update password" busy "" disabled
+== account-password/code-sent-refused-current-password-alert-error
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+alert: error: Your current password is incorrect.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" error "Check your current password."
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/code-sent-refused-confirm-password-alert-error
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+alert: error: The two passwords don't match.
+focus: field ConfirmPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused." error "Enter the same password in both fields."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/code-sent-refused-new-password-alert-error
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+alert: error: This password has appeared in a known data breach. Please choose a different password.
+focus: field Password
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password" error "Choose a different password."
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/code-sent-refused-new-password-alert-error~length
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+alert: error: Use 8 to 64 characters.
+focus: field Password
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password" error "Choose a different password."
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/open~factors
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" (*) Security key | ( ) Authenticator code | ( ) Recovery code
+    hint "Use your passkey, security key, or device biometrics to verify."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/chose-totp~factors
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" ( ) Security key | (*) Authenticator code | ( ) Recovery code
+    code field Code RECOVERY_CODE "Code"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/code-sent-chose-webauthn-passkey-failed
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" (*) Security key | ( ) Authenticator code | ( ) Recovery code
+    hint "Use your passkey, security key, or device biometrics to verify."
+    notice error "Could not verify with your security key. Try another method."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/code-sent-chose-totp-refused-code-alert-error
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+alert: error: That code didn't work. Check it and try again.
+focus: field Code
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" ( ) Security key | (*) Authenticator code | ( ) Recovery code
+    code field Code RECOVERY_CODE "Code" error "Check the code and try again."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/open~one-factor
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it. Open your authenticator app and enter the current code."
+    code field Code RECOVERY_CODE "Code"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/open~passkey-unusable
+back: Back to Security settings
+heading: Change your password
+subtitle: Enter your current password and choose a new one.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it. Use your passkey, security key, or device biometrics to verify."
+    hint "Use your passkey, security key, or device biometrics to verify."
+    notice error "Could not verify with your security key. Try another method."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Update password"
+== account-password/open~set-email-code
+back: Back to Security settings
+heading: Set a password
+subtitle: Choose a password you can sign in with, alongside the ways you already have.
+focus: button SendStepUpCode
+wide
+part
+  paragraph "We'll email a code to ada@example.test to confirm it's you."
+part
+  button PRIMARY "Email me a code"
+== account-password/code-sent~set
+back: Back to Security settings
+heading: Set a password
+subtitle: Choose a password you can sign in with, alongside the ways you already have.
+alert: success: We sent a 6-digit code to ada@example.test. It expires in 15 minutes.
+focus: field Password
+wide
+part
+  field Password NEW_PASSWORD "New password"
+  field ConfirmPassword NEW_PASSWORD "Confirm new password" note "Use 8 to 64 characters. Passwords found in known data breaches are refused."
+  code field Code ONE_TIME_CODE "Code from the email"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Set password"
+part
+  button SECONDARY "Send another code"
+== account-email/open
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+focus: field Email
+wide
+part
+  field Email EMAIL "New email address"
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Email me a code"
+== account-email/open~factors
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+focus: field Email
+wide
+part
+  field Email EMAIL "New email address"
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" (*) Security key | ( ) Authenticator code | ( ) Recovery code
+    hint "Use your passkey, security key, or device biometrics to verify."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Email me a code"
+== account-email/open~email-code
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+focus: button SendStepUpCode
+wide
+part
+  paragraph "We'll email a code to ada@example.test to confirm it's you."
+part
+  button PRIMARY "Email me a code"
+== account-email/code-sent
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+alert: success: We sent a 6-digit code to ada@example.test. It expires in 15 minutes.
+focus: field Email
+wide
+part
+  field Email EMAIL "New email address"
+  code field Code ONE_TIME_CODE "Code from the email"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Email me a code"
+part
+  button SECONDARY "Send another code"
+== account-email/code-sent-refused-new-email-alert-error
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+alert: error: That's already your email address.
+focus: field Email
+wide
+part
+  field Email EMAIL "New email address" error "Enter a different address."
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Email me a code"
+== account-email/code-sent-refused-current-password-alert-error
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+alert: error: Your current password is incorrect.
+focus: field CurrentPassword
+wide
+part
+  field Email EMAIL "New email address"
+  field CurrentPassword CURRENT_PASSWORD "Current password" error "Check your current password."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Email me a code"
+== account-email/sso-managed-code-sent
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+alert: error: Your email comes from your identity provider and can't be changed here.
+wide
+== account-email/open~busy
+back: Back to Security settings
+heading: Change your email address
+subtitle: We'll send a 6-digit code to the new address. Your sign-in email changes only once you enter it.
+focus: field Email
+wide
+part
+  field Email EMAIL "New email address" disabled
+  field CurrentPassword CURRENT_PASSWORD "Current password" disabled
+  actions
+    button SECONDARY "Cancel" disabled
+    button PRIMARY "Email me a code" busy "" disabled
+== account-email-code/open
+back: Back to Security settings
+heading: Confirm your new email address
+subtitle: We've sent a 6-digit code to ada@analytical.example. Enter it below to make it your sign-in email address.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Verification code"
+  button PRIMARY "Confirm email change"
+== account-email-code/open-alert-error
+back: Back to Security settings
+heading: Confirm your new email address
+subtitle: We've sent a 6-digit code to ada@analytical.example. Enter it below to make it your sign-in email address.
+alert: error: That code is wrong or has expired. Check it, or start the change again.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Verification code"
+  button PRIMARY "Confirm email change"
+== account-linked/link
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Continue to GitHub"
+== account-linked/link~factors
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    radios "Verify it's you" (*) Security key | ( ) Authenticator code | ( ) Recovery code
+    hint "Use your passkey, security key, or device biometrics to verify."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Continue to GitHub"
+== account-linked/link~email-code
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+focus: button SendStepUpCode
+wide
+part
+  paragraph "We'll email a code to ada@example.test to confirm it's you."
+part
+  button PRIMARY "Email me a code"
+== account-linked/link-code-sent
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+alert: success: We sent a 6-digit code to ada@example.test. It expires in 15 minutes.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Code from the email"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Continue to GitHub"
+part
+  button SECONDARY "Send another code"
+== account-linked/link-code-sent-refused-current-password-alert-error
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+alert: error: Your current password is incorrect.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" error "Check your current password."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Continue to GitHub"
+== account-linked/link-code-sent-alert-error~already-linked
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+alert: error: You already have a GitHub account linked. Unlink it before linking another.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Continue to GitHub"
+== account-linked/link~linking
+back: Back to Security settings
+heading: Link GitHub
+subtitle: Confirm it's you, then sign in at GitHub to link it to this account.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" disabled
+  actions
+    button SECONDARY "Cancel" disabled
+    button PRIMARY "Continue to GitHub" busy "" disabled
+== account-linked/unlink
+back: Back to Security settings
+heading: Unlink Google
+subtitle: Confirm it's you to unlink Google. You won't be able to sign in with it any more.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Unlink Google"
+== account-linked/unlink~unlinking
+back: Back to Security settings
+heading: Unlink Google
+subtitle: Confirm it's you to unlink Google. You won't be able to sign in with it any more.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" disabled
+  actions
+    button SECONDARY "Cancel" disabled
+    button PRIMARY "Unlink Google" busy "" disabled
+== account-linked/unlink-code-sent-alert-error~last-sign-in-method
+back: Back to Security settings
+heading: Unlink Google
+subtitle: Confirm it's you to unlink Google. You won't be able to sign in with it any more.
+alert: error: This is your only way to sign in. Set a password or link another account first.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Code from the email"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Unlink Google"
+part
+  button SECONDARY "Send another code"
+== account-step-up/add
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: field Code
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and continue"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-chose-webauthn
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: button ProveWithPasskey
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      paragraph "Use your passkey, security key, or device biometrics to verify."
+      button PRIMARY "Verify and continue" icon KEY
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-chose-webauthn~busy
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: button ProveWithPasskey
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      paragraph "Use your passkey, security key, or device biometrics to verify."
+      button PRIMARY "Verify and continue" icon KEY busy "Waiting for your security key" disabled
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-chose-webauthn-passkey-failed
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: button ProveWithPasskey
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      paragraph "Use your passkey, security key, or device biometrics to verify."
+      notice error "Could not verify with your security key. Try another method."
+      button PRIMARY "Verify and continue" icon KEY
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-chose-recovery-code
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: field Code
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code RECOVERY_CODE "Recovery code" hint "Use one of the recovery codes you saved when you set up two-factor. Each code works once."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and continue"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-chose-totp-refused-alert-error
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+alert: error: That code didn't work. Check it and try again.
+focus: field Code
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code." error "Check the code and try again."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and continue"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/add-passkey
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+focus: field Code
+wide
+part
+  notice warning "A new method can sign in to your account, so adding one needs a method you already hold."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and continue"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/remove
+back: Back to Security settings
+heading: Remove a two-factor method
+subtitle: Verify your identity to remove "Authenticator". After removing, you won't be able to use it to sign in.
+focus: field Code
+wide
+part
+  notice warning "Authenticator will be removed."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and remove"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/remove-passkey
+back: Back to Security settings
+heading: Remove a passkey
+subtitle: Verify your identity to remove "MacBook Touch ID". After removing, you won't be able to sign in with it.
+focus: field Code
+wide
+part
+  notice warning "MacBook Touch ID will be removed."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and remove"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/regenerate
+back: Back to Security settings
+heading: Regenerate recovery codes
+subtitle: Verify your identity to generate a new batch.
+focus: field Code
+wide
+part
+  notice warning "Your existing codes will stop working immediately."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code ONE_TIME_CODE "6-digit code from your authenticator app" hint "Open your authenticator app and enter the current code."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and regenerate"
+    methods
+      KEY "Use a security key or passkey" "Your face, fingerprint, screen lock, or a security key"
+      PHONE "Use your authenticator app" "A 6-digit code from your app"
+      LOCK "Use a recovery code" "One of the codes you saved at setup"
+== account-step-up/regenerate~codes-only
+back: Back to Security settings
+heading: Regenerate recovery codes
+subtitle: Verify your identity to generate a new batch.
+focus: field Code
+wide
+part
+  notice warning "Your existing codes will stop working immediately."
+  fieldset "Verify it's you"
+    hint "Because you have a two-factor method, confirm this change with it."
+    body
+      code field Code RECOVERY_CODE "Recovery code" hint "Use one of the recovery codes you saved when you set up two-factor. Each code works once."
+      actions
+        button SECONDARY "Cancel"
+        button PRIMARY "Verify and regenerate"
+== account-step-up/regenerate~no-factor
+back: Back to Security settings
+heading: Regenerate recovery codes
+subtitle: Verify your identity to generate a new batch.
+alert: error: You need an authenticator app or an unused recovery code to confirm this change. Add a method first.
+wide
+part
+  links "Set up a method"
+== account-step-up/add~no-factor
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm with a method you already have before adding another.
+alert: error: You need a method you already hold to add another. If you have lost them all, ask the application's administrator to reset them.
+wide
+== account-first-proof/add
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a two-factor method.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and continue"
+== account-first-proof/add-code-sent-refused-current-password-alert-error
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a two-factor method.
+alert: error: Your current password is incorrect.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password" error "Check your current password."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and continue"
+== account-first-proof/add~email-code
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a two-factor method.
+focus: button SendStepUpCode
+wide
+part
+  paragraph "We'll email a code to ada@example.test to confirm it's you."
+part
+  button PRIMARY "Email me a code"
+== account-first-proof/add-code-sent
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a two-factor method.
+alert: success: We sent a 6-digit code to ada@example.test. It expires in 15 minutes.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Code from the email"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and continue"
+part
+  button SECONDARY "Send another code"
+== account-first-proof/add-code-sent-refused-code-alert-error
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a two-factor method.
+alert: error: That code didn't work. Check it and try again.
+focus: field Code
+wide
+part
+  code field Code ONE_TIME_CODE "Code from the email" error "Check the code and try again."
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and continue"
+part
+  button SECONDARY "Send another code"
+== account-first-proof/add~no-proof
+back: Back to Security settings
+heading: Verify it's you
+alert: error: Verify your email address first, then you can add a two-factor method.
+wide
+== account-first-proof/add-passkey
+back: Back to Security settings
+heading: Verify it's you
+subtitle: Confirm it's you before adding a passkey.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and continue"
+== account-first-proof/add-passkey~no-proof
+back: Back to Security settings
+heading: Verify it's you
+alert: error: Verify your email address first, then you can add a passkey.
+wide
+== account-first-proof/remove-passkey
+back: Back to Security settings
+heading: Remove a passkey
+subtitle: Verify your identity to remove "MacBook Touch ID". After removing, you won't be able to sign in with it.
+focus: field CurrentPassword
+wide
+part
+  field CurrentPassword CURRENT_PASSWORD "Current password"
+  actions
+    button SECONDARY "Cancel"
+    button PRIMARY "Verify and remove"
+== account-first-proof/remove-passkey~no-proof
+back: Back to Security settings
+heading: Remove a passkey
+alert: error: Verify your email address first, then you can remove this passkey.
+wide
+== account-add-method/open
+back: Back to Security settings
+heading: Add a two-factor method
+subtitle: Pick how you want to verify when you sign in.
+wide
+part
+  choice PHONE "Authenticator app" "Use a code from an app like 1Password, Authy, or Google Authenticator."
+  choice KEY "Security key or passkey" "Use a hardware security key, your device biometrics, or a passkey."
+== account-add-method/open~totp-only
+back: Back to Security settings
+heading: Add a two-factor method
+subtitle: Pick how you want to verify when you sign in.
+wide
+part
+  choice PHONE "Authenticator app" "Use a code from an app like 1Password, Authy, or Google Authenticator."
+== account-add-method/open~key-unusable
+back: Back to Security settings
+heading: Add a two-factor method
+subtitle: Pick how you want to verify when you sign in.
+wide
+part
+  choice PHONE "Authenticator app" "Use a code from an app like 1Password, Authy, or Google Authenticator."
+== account-add-method/open~busy
+back: Back to Security settings
+heading: Add a two-factor method
+subtitle: Pick how you want to verify when you sign in.
+wide
+part
+  choice PHONE "Authenticator app" "Use a code from an app like 1Password, Authy, or Google Authenticator."
+  choice KEY "Security key or passkey" "Use a hardware security key, your device biometrics, or a passkey."
+== account-add-totp/open
+back: Back to Security settings
+heading: Set up your authenticator app
+subtitle: Open your authenticator app with the button below, then enter the 6-digit code it generates.
+focus: field Code
+wide
+part
+  group
+    button SECONDARY "Open authenticator app"
+    copy "JBSWY3DPEHPK3PXP" "Copy" label "Or enter the key manually"
+  group
+    field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "iPhone" or "Work laptop"."
+    code field Code ONE_TIME_CODE "6-digit code"
+    actions
+      button SECONDARY "Cancel"
+      button PRIMARY "Verify and save"
+== account-add-totp/no-app
+back: Back to Security settings
+heading: Set up your authenticator app
+subtitle: Open your authenticator app with the button below, then enter the 6-digit code it generates.
+focus: field Code
+wide
+part
+  group
+    button SECONDARY "Open authenticator app"
+    notice warning "No authenticator app opened. Install one, or copy the key into the app you use."
+    copy "JBSWY3DPEHPK3PXP" "Copy" label "Or enter the key manually"
+  group
+    field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "iPhone" or "Work laptop"."
+    code field Code ONE_TIME_CODE "6-digit code"
+    actions
+      button SECONDARY "Cancel"
+      button PRIMARY "Verify and save"
+== account-add-totp/code-rejected
+back: Back to Security settings
+heading: Set up your authenticator app
+subtitle: Open your authenticator app with the button below, then enter the 6-digit code it generates.
+alert: error: That code is incorrect. Check your app and try again.
+focus: field Code
+wide
+part
+  group
+    button SECONDARY "Open authenticator app"
+    copy "JBSWY3DPEHPK3PXP" "Copy" label "Or enter the key manually"
+  group
+    field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "iPhone" or "Work laptop"."
+    code field Code ONE_TIME_CODE "6-digit code" error "Enter the code your app shows now."
+    actions
+      button SECONDARY "Cancel"
+      button PRIMARY "Verify and save"
+== account-add-totp/expired
+back: Back to Security settings
+heading: Set up your authenticator app
+alert: error: This setup has expired. Start again from Security settings.
+wide
+== account-add-totp/open~busy
+back: Back to Security settings
+heading: Set up your authenticator app
+subtitle: Open your authenticator app with the button below, then enter the 6-digit code it generates.
+focus: field Code
+wide
+part
+  group
+    button SECONDARY "Open authenticator app" disabled
+    copy "JBSWY3DPEHPK3PXP" "Copy" label "Or enter the key manually"
+  group
+    field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "iPhone" or "Work laptop"." disabled
+    code field Code ONE_TIME_CODE "6-digit code" disabled
+    actions
+      button SECONDARY "Cancel" disabled
+      button PRIMARY "Verify and save" busy "" disabled
+== account-add-key/security-key
+back: Back to Security settings
+heading: Add a security key or passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"."
+  button PRIMARY "Add security key or passkey"
+== account-add-key/security-key~busy
+back: Back to Security settings
+heading: Add a security key or passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"." disabled
+  button PRIMARY "Add security key or passkey" busy "Waiting for your security key" disabled
+== account-add-key/security-key-failed
+back: Back to Security settings
+heading: Add a security key or passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this method" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"."
+  notice error "Couldn't add your security key. Try again."
+  button PRIMARY "Add security key or passkey"
+== account-add-key/security-key~unsupported
+back: Back to Security settings
+heading: Add a security key or passkey
+wide
+part
+  notice warning "This device can't use security keys or passkeys. Set up an authenticator app instead."
+  links "Set up an authenticator app"
+== account-add-key/passkey
+back: Back to Security settings
+heading: Add a passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this passkey" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"."
+  button PRIMARY "Add passkey"
+== account-add-key/passkey~adding
+back: Back to Security settings
+heading: Add a passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this passkey" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"." disabled
+  button PRIMARY "Add passkey" busy "Waiting for your passkey" disabled
+== account-add-key/passkey-failed
+back: Back to Security settings
+heading: Add a passkey
+focus: field FactorLabel
+wide
+part
+  paragraph "Tap the button below and follow your device's prompt."
+  field FactorLabel TEXT "Name this passkey" hint "Helps you identify it later, such as "YubiKey 5C" or "iCloud passkey"."
+  notice error "Couldn't add your passkey. Try again."
+  button PRIMARY "Add passkey"
+== account-add-key/passkey~unsupported
+back: Back to Security settings
+heading: Add a passkey
+wide
+part
+  notice warning "This device can't use passkeys."
+== account-codes/open
+heading: Save your recovery codes
+subtitle: Use one of these to sign in if you lose access to your two-factor method.
+wide
+part
+  notice warning "You won't see these again. Each code works once. Store them somewhere safe, such as a password manager."
+  codes a1b2-c3d4 e5f6-g7h8 j9k1-m2n3 p4q5-r6s7 t8u9-v1w2 x3y4-z5a6 b7c8-d9e1 f2g3-h4j5 k6m7-n8p9 q1r2-s3t4
+  actions
+    button SECONDARY "Copy" icon COPY
+    button SECONDARY "Save or share" icon SHARE
+  signup Acknowledgement Checkbox "I've saved my recovery codes"
+  button PRIMARY "Continue"
+== account-codes/unticked
+heading: Save your recovery codes
+subtitle: Use one of these to sign in if you lose access to your two-factor method.
+focus: field Acknowledgement
+wide
+part
+  notice warning "You won't see these again. Each code works once. Store them somewhere safe, such as a password manager."
+  codes a1b2-c3d4 e5f6-g7h8 j9k1-m2n3 p4q5-r6s7 t8u9-v1w2 x3y4-z5a6 b7c8-d9e1 f2g3-h4j5 k6m7-n8p9 q1r2-s3t4
+  actions
+    button SECONDARY "Copy" icon COPY
+    button SECONDARY "Save or share" icon SHARE
+  signup Acknowledgement Checkbox "I've saved my recovery codes" error "Tick the box to confirm you saved your codes."
+  button PRIMARY "Continue"
+== account-confirm/sign-out-everywhere
+back: Back to Security settings
+heading: Sign out everywhere else?
+subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+wide
+part
+  signup IncludeThisDevice Checkbox "Sign out this device too"
+  actions
+    button SECONDARY "Cancel"
+    button DANGER "Sign out everywhere else"
+== account-confirm/sign-out-everywhere~this-device
+back: Back to Security settings
+heading: Sign out everywhere else?
+subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+wide
+part
+  signup IncludeThisDevice Checkbox "Sign out this device too"
+  actions
+    button SECONDARY "Cancel"
+    button DANGER "Sign out everywhere else"
+== account-confirm/sign-out-everywhere~busy
+back: Back to Security settings
+heading: Sign out everywhere else?
+subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+wide
+part
+  signup IncludeThisDevice Checkbox "Sign out this device too" disabled
+  actions
+    button SECONDARY "Cancel" disabled
+    button DANGER "Sign out everywhere else" busy "" disabled
+== account-confirm/revoke-all-devices
+back: Back to Security settings
+heading: Stop trusting all devices?
+subtitle: Every device will ask for your two-step verification at its next sign-in.
+wide
+part
+  actions
+    button SECONDARY "Cancel"
+    button DANGER "Stop trusting all devices"

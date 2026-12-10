@@ -60,10 +60,10 @@ jobs:
       - name: Unit tests
         run: ./gradlew test
 
-      # Lint on the release variant, the one that is published. A warning
-      # fails it (canopy/build.gradle.kts says why).
+      # Lint on the release variant of each library, the one that is
+      # published. A warning fails it (canopy/build.gradle.kts says why).
       - name: Lint
-        run: ./gradlew :canopy:lintRelease
+        run: ./gradlew :canopy:lintRelease :canopy-ui:lintRelease
 
       # Fails when a committed generated file no longer matches what Canopy
       # publishes. Skips (exit 0, loudly) when a source cannot be reached, so
@@ -71,25 +71,40 @@ jobs:
       - name: Generated files match what Canopy publishes
         run: ./gradlew :tools:generate --args=--check
 
-      # Every module an app inherits by installing the SDK must be on the
-      # allowlist in canopy/runtime-dependencies.txt: anything that appears
-      # here is a supply-chain surface every app that installs it inherits.
+      # Every module an app inherits by installing the SDK or the form must be
+      # on that library's allowlist (canopy/runtime-dependencies.txt,
+      # canopy-ui/runtime-dependencies.txt): anything that appears here is a
+      # supply-chain surface every app that installs it inherits.
       - name: Runtime dependencies match the allowlist
-        run: ./gradlew :canopy:checkRuntimeDependencies
+        run: ./gradlew :canopy:checkRuntimeDependencies :canopy-ui:checkRuntimeDependencies
+
+      # An app that signs in through the hosted login alone installs only the
+      # SDK, and must never resolve Compose through it.
+      - name: The SDK resolves no Compose
+        run: |
+          if grep -q '^androidx\.compose\.' canopy/runtime-dependencies.txt; then
+            echo "::error::canopy/runtime-dependencies.txt names a Compose module."
+            exit 1
+          fi
+
+          echo "confirmed: the SDK's runtime dependencies hold no Compose module"
 
       # Maven Central refuses a release whose POM lacks any of these, and a
       # refusal is only found at release time. Checked here, without keys or
       # network, so a change that drops one fails on its pull request.
       - name: The POM carries what Maven Central requires
         run: |
-          ./gradlew :canopy:generatePomFileForMavenPublication
-          pom=canopy/build/publications/maven/pom-default.xml
+          ./gradlew :canopy:generatePomFileForMavenPublication :canopy-ui:generatePomFileForMavenPublication
 
-          for element in groupId artifactId version name description url licenses developers scm; do
-            if ! grep -q "<$element>" "$pom"; then
-              echo "::error::The published POM has no <$element>."
-              exit 1
-            fi
+          for module in canopy canopy-ui; do
+            pom="$module/build/publications/maven/pom-default.xml"
+
+            for element in groupId artifactId version name description url licenses developers scm; do
+              if ! grep -q "<$element>" "$pom"; then
+                echo "::error::The published POM of $module has no <$element>."
+                exit 1
+              fi
+            done
           done
 
-          echo "confirmed: the POM names its coordinates, name, description, URL, licence, developers and SCM"
+          echo "confirmed: both POMs name their coordinates, name, description, URL, licence, developers and SCM"

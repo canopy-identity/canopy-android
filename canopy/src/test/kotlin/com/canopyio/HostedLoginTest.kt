@@ -10,6 +10,7 @@ import com.canopyio.hostedlogin.HostedRefresher
 import com.canopyio.hostedlogin.TokenEndpoint
 import com.canopyio.session.IssuedTokens
 import com.canopyio.session.Session
+import com.canopyio.session.SessionPersistence
 import com.canopyio.support.Base64Url
 import com.canopyio.support.Fixture
 import com.canopyio.support.HttpResponse
@@ -415,6 +416,7 @@ class HostedLoginTest {
                 configuration.apiOrigin,
                 InMemoryTokenStore(),
                 HostedRefresher(configuration, discovery, endpoint, clock),
+                SessionPersistence.TOKENS,
                 transport,
                 clock,
                 dispatcher,

@@ -16,7 +16,8 @@ public sealed class CanopyError(message: String) : Exception(message) {
      * `state_mismatch` (an answer to a sign-in this client did not start), `invalid_token` (an ID
      * token that fails its checks), `invalid_issuer` (a discovery document that cannot be used),
      * `server_error` (a failure whose body names no code or is not JSON) and `session_changed` (a
-     * refresh answered after the session it was asked for ended).
+     * refresh answered after the session it was asked for ended). [details] is what else the
+     * refusal named, such as the sign-up fields it refused ([signupFieldProblems]).
      */
     public class Refused(
         /** The code Canopy or the client gave the refusal. */
@@ -27,6 +28,8 @@ public sealed class CanopyError(message: String) : Exception(message) {
         override val status: Int?,
         /** Seconds to wait before asking again, from a response's `Retry-After`. */
         override val retryAfterSeconds: Double?,
+        /** What else the refusal named, or `null` when it named nothing more. */
+        public val details: RefusalDetails?,
     ) :
         CanopyError(
             code + (description?.let { ": $it" } ?: "") + (status?.let { " ($it)" } ?: "")
@@ -36,10 +39,11 @@ public sealed class CanopyError(message: String) : Exception(message) {
                 other.code == code &&
                 other.description == description &&
                 other.status == status &&
-                other.retryAfterSeconds == retryAfterSeconds
+                other.retryAfterSeconds == retryAfterSeconds &&
+                other.details == details
 
         override fun hashCode(): Int =
-            listOf(code, description, status, retryAfterSeconds).hashCode()
+            listOf(code, description, status, retryAfterSeconds, details).hashCode()
     }
 
     /**
@@ -95,9 +99,17 @@ public sealed class CanopyError(message: String) : Exception(message) {
         get() = null
 
     /**
-     * True when the answer means the person has to sign in through the hosted pages: a
-     * `prompt=none` sign-in found no session, or the sign-in needs the person for a second factor,
-     * an enrolment or a policy. Show your sign-in button rather than trying again silently.
+     * The sign-up fields a refusal names (`auth.signup_fields_invalid`), each with why it was
+     * refused, so a form can mark each field. Empty for every other error.
+     */
+    public val signupFieldProblems: List<SignupFieldProblem>
+        get() = (this as? Refused)?.details?.signupFields ?: emptyList()
+
+    /**
+     * True when the answer means the person has to sign in: a `prompt=none` sign-in found no
+     * session, the sign-in needs the person for a second factor, an enrolment or a policy, or, on
+     * [CanopyDirectClient], nobody is signed in. Show your sign-in button rather than trying again
+     * silently.
      */
     public val needsSignIn: Boolean
         get() = code in NEEDS_SIGN_IN
@@ -110,7 +122,7 @@ public sealed class CanopyError(message: String) : Exception(message) {
          * The refusal a refresh or a check makes without asking anything, when there is no session.
          */
         fun noRefreshToken(): Refused =
-            Refused("invalid_grant", "There is no refresh token to use.", null, null)
+            Refused("invalid_grant", "There is no refresh token to use.", null, null, null)
 
         /**
          * A refresh answered after the session it was asked for ended or was replaced, or a code
@@ -122,12 +134,47 @@ public sealed class CanopyError(message: String) : Exception(message) {
                 "The session ended or was replaced while the request was under way.",
                 null,
                 null,
+                null,
+            )
+
+        /** A call to the person's own routes made with nobody signed in: nothing was sent. */
+        fun notSignedIn(): Refused =
+            Refused(
+                "login_required",
+                "Nobody is signed in: sign in before calling an account method.",
+                null,
+                null,
+                null,
             )
 
         /** A refusal made by the client itself, with no HTTP status. */
         fun clientRefusal(code: String, description: String): Refused =
-            Refused(code, description, null, null)
+            Refused(code, description, null, null, null)
     }
+}
+
+/** What a refusal named beyond its code. */
+public class RefusalDetails(
+    /**
+     * The sign-up fields refused, in the order Canopy named them: each one's `key`, why it was
+     * refused (`code`), the limit it broke where there is one, and a `message` for logs.
+     */
+    public val signupFields: List<SignupFieldProblem>,
+    /**
+     * When the access an invitation offered ended, as an ISO 8601 time, for an invitation refused
+     * with `invite.window_ended`; else `null`.
+     */
+    public val effectiveTo: String? = null,
+) {
+    override fun equals(other: Any?): Boolean =
+        other is RefusalDetails &&
+            other.signupFields == signupFields &&
+            other.effectiveTo == effectiveTo
+
+    override fun hashCode(): Int = 31 * signupFields.hashCode() + effectiveTo.hashCode()
+
+    override fun toString(): String =
+        "RefusalDetails(signupFields=$signupFields, effectiveTo=$effectiveTo)"
 }
 
 /**
@@ -145,4 +192,4 @@ internal val CanopyError.endsSession: Boolean
 
 /** Any failure as a [CanopyError]. */
 internal fun canopyError(error: Throwable): CanopyError =
-    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null)
+    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null, null)

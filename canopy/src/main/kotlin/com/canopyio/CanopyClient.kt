@@ -9,6 +9,7 @@ import com.canopyio.hostedlogin.HostedRefresher
 import com.canopyio.hostedlogin.TokenEndpoint
 import com.canopyio.hostedlogin.WebAuthenticator
 import com.canopyio.session.Session
+import com.canopyio.session.SessionPersistence
 import com.canopyio.session.permissionState
 import com.canopyio.support.HttpTransport
 import com.canopyio.support.RandomSource
@@ -255,6 +256,7 @@ private class Wiring(
             apiOrigin = configuration.apiOrigin,
             store = store,
             refresher = HostedRefresher(configuration, discovery, endpoint, clock),
+            persistence = SessionPersistence.TOKENS,
             transport = transport,
             clock = clock,
             dispatcher = dispatcher,
