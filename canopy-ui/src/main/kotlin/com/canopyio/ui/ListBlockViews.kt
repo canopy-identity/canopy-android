@@ -169,10 +169,11 @@ private fun TabView(theme: ResolvedTheme, tab: TabsBlock.Tab, perform: (FormActi
             Arrangement.spacedBy(Stylesheet.Tabs.ICON_GAP.dp, Alignment.CenterHorizontally),
     ) {
         StrokedMark(FormIcons.shapes(tab.icon), scaled(Stylesheet.Tabs.ICON_SIZE), color)
-        BasicText(
+        WholeWordsText(
             tab.label,
-            style = theme.body(tabs.fontSize, color, tabs.fontWeight),
-            maxLines = 1,
+            theme.body(tabs.fontSize, color, tabs.fontWeight),
+            Modifier.weight(1f, fill = false),
+            oneLine = true,
         )
     }
 }
@@ -259,9 +260,9 @@ internal fun SectionBlockView(block: SectionBlock, context: BlockContext) {
                         )
                     }
 
-                    BasicText(
+                    WholeWordsText(
                         block.title,
-                        Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                         style =
                             theme.body(
                                 Stylesheet.Section.TITLE_FONT_SIZE.toDouble(),

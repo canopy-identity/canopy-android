@@ -480,9 +480,9 @@ internal fun ErrorSummaryView(block: ErrorSummaryBlock, context: BlockContext) {
         )
         Spacer(Modifier.width(alerts.gap.dp))
         Column {
-            BasicText(
+            WholeWordsText(
                 block.title,
-                Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 style =
                     theme.body(
                         alerts.fontSize,

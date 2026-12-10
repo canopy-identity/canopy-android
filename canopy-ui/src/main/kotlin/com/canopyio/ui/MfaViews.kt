@@ -436,9 +436,9 @@ internal fun StepView(number: Int, title: String, context: BlockContext) {
                     ),
             )
         }
-        BasicText(
+        WholeWordsText(
             title,
-            Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.weight(1f).semantics { heading() },
             style =
                 theme.body(
                     Stylesheet.Step.FONT_SIZE.toDouble(),

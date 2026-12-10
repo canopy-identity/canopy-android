@@ -22,6 +22,7 @@ import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.resolveDefaults
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -37,18 +38,43 @@ import kotlin.math.max
  *
  * Its least width is its longest word at full size, so a row of buttons stacks where a word would
  * not fit at its full size.
+ *
+ * With [oneLine], the words never wrap: all of them are kept whole together, set as much smaller as
+ * they must be to fit on one line, with no least scale, and never cut short. A tab's label.
  */
 @Composable
-internal fun WholeWordsText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun WholeWordsText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    oneLine: Boolean = false,
+) {
     val density = LocalDensity.current
     val fonts = LocalFontFamilyResolver.current
     val direction = LocalLayoutDirection.current
     val fit =
-        remember(text, style, density, fonts, direction) {
-            WholeWordsFit(text, style, density, fonts, direction)
+        remember(text, style, density, fonts, direction, oneLine) {
+            WholeWordsFit(text, style, density, fonts, direction, oneLine)
         }
 
-    Layout({ BasicText(text, style = fit.style, autoSize = fit) }, modifier, fit)
+    Layout(
+        {
+            if (oneLine) {
+                BasicText(
+                    text,
+                    style = fit.style,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    maxLines = 1,
+                    autoSize = fit,
+                )
+            } else {
+                BasicText(text, style = fit.style, autoSize = fit)
+            }
+        },
+        modifier,
+        fit,
+    )
 }
 
 /** How far words shrink to keep their longest word whole. */
@@ -59,21 +85,31 @@ internal object WholeWords {
      */
     private const val STEP: Float = 0.01f
 
-    /** The scale words whose longest word is [longest] wide at full size are set at in [width]. */
-    fun scale(longest: Float, width: Float): Float =
-        if (longest <= width || longest <= 0f) 1f
-        else (width / longest).coerceIn(Stylesheet.Button.LEAST_SCALE, 1f)
+    /**
+     * The least scale words are set at: [Stylesheet.Button.LEAST_SCALE] for words that wrap, and
+     * for words kept on [oneLine] only a step above nothing, so they shrink as far as they must.
+     */
+    fun least(oneLine: Boolean): Float = if (oneLine) STEP else Stylesheet.Button.LEAST_SCALE
 
     /**
-     * The scale words are set at in [width], where [longestAt] measures their longest word at a
-     * scale: the scale that fits it, made smaller while the word set at it is still wider than
-     * [width].
+     * The scale words whose longest word (with [oneLine], all of them) is [longest] wide at full
+     * size are set at in [width].
      */
-    fun scale(width: Float, longestAt: (Float) -> Float): Float {
-        var scale = scale(longestAt(1f), width)
+    fun scale(longest: Float, width: Float, oneLine: Boolean = false): Float =
+        if (longest <= width || longest <= 0f) 1f
+        else (width / longest).coerceIn(least(oneLine), 1f)
 
-        while (scale > Stylesheet.Button.LEAST_SCALE && longestAt(scale) > width) {
-            scale = max(Stylesheet.Button.LEAST_SCALE, scale - STEP)
+    /**
+     * The scale words are set at in [width], where [longestAt] measures their longest word (with
+     * [oneLine], all of them) at a scale: the scale that fits it, made smaller while the words set
+     * at it are still wider than [width].
+     */
+    fun scale(width: Float, oneLine: Boolean = false, longestAt: (Float) -> Float): Float {
+        val least = least(oneLine)
+        var scale = scale(longestAt(1f), width, oneLine)
+
+        while (scale > least && longestAt(scale) > width) {
+            scale = max(least, scale - STEP)
         }
 
         return scale
@@ -87,6 +123,7 @@ private class WholeWordsFit(
     private val density: Density,
     private val fonts: FontFamily.Resolver,
     direction: LayoutDirection,
+    private val oneLine: Boolean,
 ) : TextAutoSize, MeasurePolicy {
     /** [style] with its line height a share of its size, so the lines close up as it shrinks. */
     val style: TextStyle =
@@ -112,7 +149,12 @@ private class WholeWordsFit(
     /** The scale the words are set at in [width] pixels. */
     private fun scaleFor(width: Int): Float =
         if (width == Constraints.Infinity) 1f
-        else WholeWords.scale(width.toFloat()) { intrinsicsAt(it).minIntrinsicWidth }
+        else
+            WholeWords.scale(width.toFloat(), oneLine) {
+                intrinsicsAt(it).let { words ->
+                    if (oneLine) words.maxIntrinsicWidth else words.minIntrinsicWidth
+                }
+            }
 
     override fun TextAutoSizeLayoutScope.getFontSize(
         constraints: Constraints,
@@ -159,6 +201,14 @@ private class WholeWordsFit(
         val wide =
             if (width == Constraints.Infinity) ceil(intrinsics.maxIntrinsicWidth).toInt() else width
 
-        return ceil(Paragraph(intrinsics, Constraints(maxWidth = wide)).height).toInt()
+        return ceil(
+                Paragraph(
+                        intrinsics,
+                        Constraints(maxWidth = wide),
+                        maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+                    )
+                    .height
+            )
+            .toInt()
     }
 }

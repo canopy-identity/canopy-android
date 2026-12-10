@@ -384,9 +384,9 @@ private fun ScreenHead(theme: ResolvedTheme, content: ScreenContent) {
         content.heading?.let { title ->
             val size = theme.headingFontSize.toDouble()
 
-            BasicText(
+            WholeWordsText(
                 title,
-                Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 style =
                     theme
                         .body(

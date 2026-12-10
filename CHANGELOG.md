@@ -120,6 +120,12 @@ Each released version's section is the body of its GitHub Release, verbatim.
   between words: at the largest text sizes a word too wide for its button is
   set smaller, down to half its size, rather than broken across two lines
   ("Contin" over "ue"). Words that fit are set as before.
+- In the forms, a heading's words (the screen's heading, a section's title, a
+  setup step's title and the title over a list of problems) wrap only between
+  words the same way, and the account form's Security and Profile tab labels
+  stay whole on their one line, set as much smaller as they must be to fit,
+  never cut short. The icon beside a tab's label keeps its size. At the
+  default text size nothing changes.
 
 ## [0.2.1] - 2026-12-05
 
