@@ -15,7 +15,7 @@ Add it from Maven Central at an exact version. In your app module's `build.gradl
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.2.1")
+    implementation("com.canopy-io:canopy-android:0.3.0")
 }
 ```
 
@@ -23,8 +23,8 @@ For the [sign-in form](#sign-in-form) drawn in Jetpack Compose, add its library 
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.2.1")
-    implementation("com.canopy-io:canopy-android-ui:0.2.1")
+    implementation("com.canopy-io:canopy-android:0.3.0")
+    implementation("com.canopy-io:canopy-android-ui:0.3.0")
 }
 ```
 
