@@ -3,7 +3,6 @@ package com.canopyio
 import android.app.Activity
 import android.os.Bundle
 import com.canopyio.hostedlogin.AuthorizationManagementActivity
-import com.canopyio.hostedlogin.BrowserFlow
 
 /**
  * Receives the address Canopy's hosted pages send the browser back to, and hands it to the sign-in
@@ -21,9 +20,11 @@ public class CanopyRedirectActivity : Activity() {
 
         val redirect = intent?.data
 
-        // With no sign-in waiting (the app's process ended while the tab was open, or the address
-        // was opened from elsewhere) there is nothing to hand it to.
-        if (redirect != null && BrowserFlow.isWaiting) {
+        // Forwarded even with no sign-in waiting: when Android ended the app's process while the
+        // tab was open, the activity under the tab is made again, closes the tab and hands the
+        // address to the client that kept the sign-in. An address opened from elsewhere answers no
+        // kept sign-in and changes nothing.
+        if (redirect != null) {
             startActivity(AuthorizationManagementActivity.forward(this, redirect))
         }
 

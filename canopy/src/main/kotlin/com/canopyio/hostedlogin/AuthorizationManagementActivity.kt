@@ -13,9 +13,10 @@ import androidx.browser.customtabs.CustomTabsIntent
  * Custom Tab is open.
  *
  * It opens the tab when it first resumes. The redirect activity brings it back to the front with
- * the address the browser was sent to, which it hands to the waiting call. When it resumes with no
- * address, the tab was closed without finishing, and the call is told so. Either way it then
- * finishes, and the app's own screen shows again.
+ * the address the browser was sent to, clearing the tab above it, and it hands the address to the
+ * waiting call, or, when the process that opened the tab has ended, to the clients made in this one
+ * ([ReturnedRedirects]). When it resumes with no address, the tab was closed without finishing, and
+ * the call is told so. Either way it then finishes, and the app's own screen shows again.
  */
 internal class AuthorizationManagementActivity : Activity() {
     private var tabOpened = false
@@ -36,7 +37,14 @@ internal class AuthorizationManagementActivity : Activity() {
         val redirect = intent.data
 
         if (redirect != null) {
-            BrowserFlow.finish(BrowserOutcome.Redirected(redirect.toString()))
+            val address = redirect.toString()
+
+            // No call waits when Android ended the process that opened the tab: the client made in
+            // this one finishes the sign-in it kept.
+            if (!BrowserFlow.finish(BrowserOutcome.Redirected(address))) {
+                ReturnedRedirects.process.receive(address)
+            }
+
             finish()
 
             return

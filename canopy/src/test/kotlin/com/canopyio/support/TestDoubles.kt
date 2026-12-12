@@ -2,9 +2,11 @@ package com.canopyio.support
 
 import com.canopyio.CanopyClient
 import com.canopyio.CanopyError
+import com.canopyio.InMemoryTokenStore
 import com.canopyio.SignInOptions
 import com.canopyio.TokenStore
 import com.canopyio.hostedlogin.HostedConfiguration
+import com.canopyio.hostedlogin.ReturnedRedirects
 import com.canopyio.hostedlogin.WebAuthenticator
 import com.canopyio.session.StoredSession
 import java.io.IOException
@@ -244,6 +246,12 @@ internal class TestClient(
     val store: SharedTokenStore = SharedTokenStore(),
     postLogout: String? = Fixture.POST_LOGOUT,
     private val window: suspend () -> Unit = { yield() },
+    /**
+     * Where the sign-in under way is kept; shared with a later client to stand for a new process.
+     */
+    val pending: TokenStore = InMemoryTokenStore(),
+    /** The process's redirects with no call waiting; a new one stands for a new process. */
+    val redirects: ReturnedRedirects = ReturnedRedirects(),
 ) {
     var now: Long = Fixture.START
     val ended = ArrayList<CanopyError>()
@@ -270,6 +278,8 @@ internal class TestClient(
             RandomSource.system,
             StandardTestDispatcher(scope.testScheduler),
             { ended += it },
+            pending,
+            redirects,
         )
 
     fun advance(seconds: Long) {

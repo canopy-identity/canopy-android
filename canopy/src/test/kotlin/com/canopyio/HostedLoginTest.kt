@@ -432,6 +432,7 @@ class HostedLoginTest {
                 sheet,
                 RandomSource.system,
                 clock,
+                InMemoryTokenStore(),
             )
         val refreshedId = Fixture.idToken(null)
         val discoveryPath = "/environments/env-1/.well-known/openid-configuration"
