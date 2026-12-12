@@ -410,6 +410,8 @@ class SignInModelTest {
 
         assertEquals(LoginView.SSO, model.login?.view)
         assertEquals("ada@corp.example", model.login?.ssoEmail)
+        // The password the person goes on to type must not land in the plain-text Work email.
+        assertEquals(FocusTarget.Button(FormAction.ContinueWithSso), model.content?.focus)
     }
 
     @Test

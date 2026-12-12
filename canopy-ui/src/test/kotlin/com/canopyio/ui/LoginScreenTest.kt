@@ -186,6 +186,25 @@ class LoginScreenTest {
     }
 
     @Test
+    fun ssoViewFocusesWorkEmailOnlyWhileItIsEmptyOrRefused() {
+        val filled = FormFields(email = "ada@corp.example")
+
+        assertEquals(FocusTarget.Field(FieldKey.EMAIL), draw(LoginPage(LoginView.SSO)).focus)
+        assertEquals(
+            FocusTarget.Button(FormAction.ContinueWithSso),
+            draw(LoginPage(LoginView.SSO, ssoEmail = "ada@corp.example"), fields = filled).focus,
+        )
+        assertEquals(
+            FocusTarget.Field(FieldKey.EMAIL),
+            draw(LoginPage(LoginView.SSO, ssoNotFound = true), fields = filled).focus,
+        )
+        assertEquals(
+            FocusTarget.Field(FieldKey.CODE),
+            draw(LoginPage(LoginView.SSO, ssoRecoveryOpen = true), fields = filled).focus,
+        )
+    }
+
+    @Test
     fun providersViewOffersTheButtonsAndSignUp() {
         val content =
             draw(

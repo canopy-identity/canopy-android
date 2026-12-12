@@ -357,6 +357,16 @@ private fun Screens.ssoView(
             else null,
         )
 
+    // An address already filled in, by the lookup or a refused password, is not typed again: focus
+    // goes to the button, so whatever the person types next (often the password they were about
+    // to type) lands in no field, never shown in the plain-text Work email.
+    val focus =
+        when {
+            page.ssoRecoveryOpen -> FocusTarget.Field(FieldKey.CODE)
+            fields.email.isEmpty() || notFound != null -> FocusTarget.Field(FieldKey.EMAIL)
+            else -> FocusTarget.Button(FormAction.ContinueWithSso)
+        }
+
     return way(
         listOf(
             Block.Field(email),
@@ -368,7 +378,7 @@ private fun Screens.ssoView(
             listOf<Block>(Block.Disclosure(recovery)) +
                 if (links.isEmpty()) emptyList() else listOf(Block.Links(links)),
             emptyList(),
-        ) to FocusTarget.Field(if (page.ssoRecoveryOpen) FieldKey.CODE else FieldKey.EMAIL)
+        ) to focus
 }
 
 /**
