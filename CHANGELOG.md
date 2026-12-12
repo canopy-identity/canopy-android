@@ -16,6 +16,12 @@ Each released version's section is the body of its GitHub Release, verbatim.
   leaving **Email** finds an organization that signs in with single sign-on
   only. No field takes the keyboard then, so a password typed straight after
   the address is never entered, and shown, in that plain-text field.
+- `CanopyClient.signIn()` now finishes when Android ends the app's process
+  while the Custom Tab is open. The sign-in is kept, encrypted like the
+  session, until the tab answers; the redirect then closes the tab, and the
+  client made in the new process begins the session (or records the refusal
+  on the snapshot) and `changes()` emits. Before, the redirect was dropped:
+  the tab stayed open, and the app came back signed out.
 
 ## [0.3.0] - 2026-12-09
 
