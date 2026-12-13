@@ -953,11 +953,36 @@ class AccountChangesModelTest {
     }
 
     @Test
+    fun aNewMethodIsNamedAsSignInNamesItAndAPasskeyStartsEmpty() = runTest {
+        val (model, _) = loaded()
+
+        model.toAuthenticatorSetup()
+
+        assertEquals(
+            AccountFixtures.said(WordingKey.MFA_ENROLL_TOTP_DEFAULT_NAME),
+            model.fields.factorLabel,
+        )
+
+        model.show(AccountState(AccountPage.AddMethod))
+        model.perform(FormAction.OpenSecurityKeySetup)
+
+        assertEquals(
+            AccountFixtures.said(WordingKey.MFA_ENROLL_WEBAUTHN_DEFAULT_NAME),
+            model.fields.factorLabel,
+        )
+
+        model.show(AccountState(AccountPage.AddMethod))
+        model.go(AccountState(AccountPage.AddWebAuthn(passkey = true)))
+
+        assertEquals("", model.fields.factorLabel)
+    }
+
+    @Test
     fun anAppWithNoNameOrNoCodeIsStoppedBeforeItIsSent() = runTest {
         val (model, calls) = loaded()
 
         model.toAuthenticatorSetup()
-        model.type { it.copy(code = "123456") }
+        model.type { it.copy(factorLabel = "", code = "123456") }
         model.run(FormAction.VerifyAuthenticator)
 
         assertTrue(calls.calls("verify_totp_enrollment").isEmpty())
@@ -1000,6 +1025,7 @@ class AccountChangesModelTest {
 
         model.show(AccountState(AccountPage.AddMethod))
         model.perform(FormAction.OpenSecurityKeySetup)
+        model.type { it.copy(factorLabel = "") }
         model.run(FormAction.AddKey(passkey = false))
 
         assertTrue(calls.calls("add_security_key").isEmpty())
