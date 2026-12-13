@@ -328,9 +328,9 @@ internal fun FieldView(
     val banner = page.banner
     val halo = with(LocalDensity.current) { fields.focusHaloWidth.toFloat().dp.toPx() }
 
-    LaunchedEffect(focused, block.error, page.room, banner) {
+    LaunchedEffect(focused, block.error, page.room, banner, page.pinned) {
         if (focused) {
-            reveal.reveal(page.room, banner, halo)
+            reveal.reveal(page, halo)
         }
     }
 
