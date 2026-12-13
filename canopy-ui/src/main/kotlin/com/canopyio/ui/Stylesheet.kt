@@ -520,6 +520,15 @@ internal object Stylesheet {
         const val PADDING_LEADING: Float = 16f
         const val FONT_SIZE: Float = 14f
 
+        /**
+         * While there are changes to save, the bar is pinned this far above the foot of the room
+         * the page shows, when its place in the form is below it.
+         */
+        const val PIN_GAP: Float = 8f
+
+        /** The most of the room the pinned bar takes: on less, it stays in its place. */
+        const val PIN_MAX_SHARE: Float = 0.5f
+
         /** `.hp-save-bar__note{gap:8px}`, `.hp-save-bar__note svg{width:17px}` */
         const val NOTE_GAP: Float = 8f
         const val ICON_SIZE: Float = 17f

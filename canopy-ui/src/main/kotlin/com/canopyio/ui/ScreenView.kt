@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -209,13 +210,17 @@ private fun Page(theme: ResolvedTheme, content: ScreenContent, context: BlockCon
         // What the page shows above the keyboard, and where its alert stands, for a focused field
         // to
         // fit the most of itself in.
+        val scroll = rememberScrollState()
         val page = remember { RevealPage() }
+
+        page.scroll = scroll
 
         Box(
             Modifier.fillMaxSize()
                 .windowInsetsPadding(clear)
                 .onSizeChanged { page.room = it.height }
-                .verticalScroll(rememberScrollState()),
+                .onGloballyPositioned { page.viewport = it }
+                .verticalScroll(scroll),
             contentAlignment = if (theme.isCompact) Alignment.TopCenter else Alignment.Center,
         ) {
             CompositionLocalProvider(LocalRevealPage provides page) {

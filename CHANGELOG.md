@@ -11,6 +11,13 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ### Fixed
 
+- The account form's **Discard** and **Save** stay in reach while **Profile**
+  has changes to save: where the save bar's place is below the room the
+  screen shows, the bar is drawn at the foot of that room, above the keyboard
+  while it is up, with the focused field above it, and goes back to its place
+  once the changes are saved or discarded. Where the bar would take more than
+  half the room, as in landscape on a small phone, it stays in its place and
+  is reached by scrolling.
 - The embedded forms keep the focused field, its error and its focus ring
   above the keyboard at every text size and in landscape. While a form is
   shown it sets its window to resize for the keyboard, and gives the app's

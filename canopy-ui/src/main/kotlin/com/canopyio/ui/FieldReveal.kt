@@ -3,6 +3,7 @@ package com.canopyio.ui
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -24,13 +25,23 @@ import androidx.compose.ui.window.DialogWindowProvider
 
 /**
  * What a focused field needs of the page it is on: the height, in pixels, of what the scrolling
- * page shows ([room]: the room above the keyboard while it is up), and where the screen's alert
- * stands ([banner]), the error a screen shows at the top of the form rather than under a field.
+ * page shows ([room]: the room above the keyboard while it is up), where the screen's alert stands
+ * ([banner]), the error a screen shows at the top of the form rather than under a field, and the
+ * height kept at the foot of the room for a save bar pinned there ([pinned]).
  */
 @Stable
 internal class RevealPage {
     var room by mutableIntStateOf(Int.MAX_VALUE)
     var banner by mutableStateOf<LayoutCoordinates?>(null)
+
+    /**
+     * The save bar pinned to the foot of the room while there are changes to save, with its gap.
+     */
+    var pinned by mutableIntStateOf(0)
+
+    /** What the scrolling page shows, and how far it is scrolled. */
+    var viewport: LayoutCoordinates? = null
+    var scroll: ScrollState? = null
 
     /** Marks the screen's alert. */
     val bannerMarker: Modifier = Modifier.onGloballyPositioned { banner = it }
@@ -87,8 +98,14 @@ internal class FieldReveal {
     val box: Modifier = Modifier.onGloballyPositioned { boxAt = it }
     val error: Modifier = Modifier.onGloballyPositioned { errorAt = it }
 
-    /** Scrolls the field, and the [banner] when it fits, into the [room] the page shows. */
-    suspend fun reveal(room: Int, banner: LayoutCoordinates?, halo: Float) {
+    /**
+     * Scrolls the field, and the page's banner when it fits, into the room the page shows above its
+     * pinned save bar.
+     */
+    suspend fun reveal(page: RevealPage, halo: Float) {
+        val pinned = page.pinned
+        val room = (page.room - pinned).coerceAtLeast(0)
+        val banner = page.banner
         val field = field?.takeIf { it.isAttached }
         val box = boxAt?.takeIf { it.isAttached }
 
@@ -102,7 +119,7 @@ internal class FieldReveal {
         }
         val whole = Rect(Offset.Zero, field.size.toSize())
 
-        requester.bringIntoView(
+        val shown =
             revealRect(
                 whole,
                 field.localBoundingBoxOf(box, false),
@@ -111,7 +128,9 @@ internal class FieldReveal {
                 room.toFloat(),
                 halo,
             )
-        )
+
+        // Below what is shown, the room the pinned bar covers.
+        requester.bringIntoView(shown.copy(bottom = shown.bottom + pinned))
     }
 }
 
