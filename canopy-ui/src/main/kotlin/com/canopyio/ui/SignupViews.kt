@@ -164,15 +164,18 @@ private fun ChoiceView(
     val safe = FormMenu.safeArea()
     val density = LocalDensity.current
     val open = { listed = true }
-    val relocation = remember { BringIntoViewRequester() }
+    val reveal = remember { FieldReveal() }
+    val page = LocalRevealPage.current
+    val banner = page.banner
+    val halo = with(density) { fields.focusHaloWidth.toFloat().dp.toPx() }
 
-    LaunchedEffect(focused, block.error) {
+    LaunchedEffect(focused, block.error, page.room, banner) {
         if (focused) {
-            relocation.bringIntoView()
+            reveal.reveal(page.room, banner, halo)
         }
     }
 
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(relocation)) {
+    Column(Modifier.fillMaxWidth().then(reveal.whole)) {
         FieldLabelLine(theme, block.label, block.optional)
 
         block.hint?.let { HintText(theme, it, Modifier.padding(top = fields.hintGap.dp)) }
@@ -184,6 +187,7 @@ private fun ChoiceView(
             readOnly = false,
             modifier =
                 Modifier.padding(top = fields.labelGap.dp)
+                    .then(reveal.box)
                     .focusRequester(context.focus[block.key])
                     .onFocusChanged { focused = it.isFocused }
                     .onSizeChanged { boxWidth = it.width }
@@ -246,7 +250,7 @@ private fun ChoiceView(
             }
         }
 
-        block.error?.let { FieldErrorLine(theme, it) }
+        block.error?.let { FieldErrorLine(theme, it, reveal.error) }
 
         block.note?.let { HintText(theme, it, Modifier.padding(top = fields.hintGap.dp)) }
     }

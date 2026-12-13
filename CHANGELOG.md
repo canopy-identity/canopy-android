@@ -11,6 +11,13 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ### Fixed
 
+- The embedded forms keep the focused field, its error and its focus ring
+  above the keyboard at every text size and in landscape. While a form is
+  shown it sets its window to resize for the keyboard, and gives the app's
+  own setting back when it closes, so the window no longer pans while the
+  form also makes room, which left a blank band and fields under the
+  keyboard. The screen's alert stays in view with the field where both fit;
+  where only the field's box fits, the box is centred in the room left.
 - The sign-in form no longer puts focus in **Work email** when it opens the
   single sign-on step with the address already filled in, as it does when
   leaving **Email** finds an organization that signs in with single sign-on
