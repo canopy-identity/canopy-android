@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 /**
  * The part of an issuer's OpenID Connect discovery document the client uses. Read loosely rather
- * than as the published `OpenIdConfigurationResponse`, which requires every one of its eighteen
+ * than as the published `OpenIdConfigurationResponse`, which requires every one of its nineteen
  * fields: only these five are needed, and an issuer that does not offer revocation or an
  * end-session endpoint can still sign a person in.
  */
