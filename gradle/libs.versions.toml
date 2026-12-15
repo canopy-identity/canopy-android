@@ -51,6 +51,14 @@ junit = "4.13.2"
 # Android ships org.json; the JVM that runs the unit tests does not, and the
 # android.jar the tests compile against has only stubs of it. Tests only.
 orgJson = "20260814"
+# The screen snapshots (canopy-ui/snapshots/snapshots.sh), tests only, never
+# run by `./gradlew test`. Robolectric runs Android on the JVM and draws with
+# its native graphics, the platform's own renderer and fonts; Roborazzi
+# captures what it draws as PNG. Robolectric 4.18.1 is the newest stable
+# release and runs Android 16 (API level 36), the compileSdk. Roborazzi 1.82.0
+# is the newest release. Compose's test rule is on the line the form pins.
+robolectric = "4.18.1"
+roborazzi = "1.82.0"
 
 [libraries]
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
@@ -64,6 +72,9 @@ androidx-activity = { module = "androidx.activity:activity", version.ref = "acti
 androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
 junit = { module = "junit:junit", version.ref = "junit" }
 org-json = { module = "org.json:json", version.ref = "orgJson" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "compose" }
 ktfmt = { module = "com.facebook:ktfmt", version.ref = "ktfmt" }
 
 [plugins]

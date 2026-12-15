@@ -168,7 +168,16 @@ internal sealed class CatalogEntry {
 
     data class Loading(override val id: String) : CatalogEntry()
 
-    data class Failed(override val id: String, val themed: Boolean) : CatalogEntry()
+    /**
+     * A failed load: in the Environment's look and words when `themed`, else in the built-in ones;
+     * with Cancel when `showsCancel`; with every footer link and the mark under it when `footer`.
+     */
+    data class Failed(
+        override val id: String,
+        val themed: Boolean,
+        val showsCancel: Boolean = true,
+        val footer: Boolean = false,
+    ) : CatalogEntry()
 
     /** A failed load of the account form, its failure as given. */
     data class AccountFailed(override val id: String, val failure: LoadFailure) : CatalogEntry()
@@ -216,12 +225,40 @@ internal class SignInCatalog(
         return DirectAuthConfig.fromJson(json)
     }
 
-    /** The load states: reading the Environment, and a read that failed, themed and not. */
+    /**
+     * The load states: reading the Environment, and a read that failed, themed and not, with Cancel
+     * and without, and once with the footer under it.
+     */
     private val loads: List<CatalogEntry> =
         listOf(
             CatalogEntry.Loading("load/loading"),
             CatalogEntry.Failed("load/failed", themed = true),
+            CatalogEntry.Failed("load/failed-no-cancel", themed = true, showsCancel = false),
+            CatalogEntry.Failed(
+                "load/failed-footer",
+                themed = true,
+                showsCancel = false,
+                footer = true,
+            ),
             CatalogEntry.Failed("load/failed-unthemed", themed = false),
+            CatalogEntry.Failed(
+                "load/failed-unthemed-no-cancel",
+                themed = false,
+                showsCancel = false,
+            ),
+        )
+
+    /** The configuration whose branding carries every footer link and the mark. */
+    private val footed: DirectAuthConfig = CatalogStates(configObject, Words(text)).everyFooter()
+
+    /** The failure a failed load draws, in `words` where it is themed. */
+    fun failure(entry: CatalogEntry.Failed, words: Words): LoadFailure =
+        LoadFailure(
+            CanopyError.Unreachable("https://example.test", "offline"),
+            if (entry.themed) words.get(WordingKey.COMMON_GENERIC_ERROR) else FallbackWords.MESSAGE,
+            if (entry.themed) words.get(WordingKey.CAPTCHA_RELOAD) else FallbackWords.RETRY,
+            if (entry.themed) words.get(WordingKey.COMMON_CANCEL) else FallbackWords.CANCEL,
+            FormFooter.of((if (entry.footer) footed else config).branding, words),
         )
 
     /** Every state, by group, in the recorded words. */
@@ -365,21 +402,13 @@ private fun CatalogScreen(
         CardFrame(look.card, theme) {
             when (val entry = shown) {
                 is CatalogEntry.Loading -> FormStatusView(null, false, theme, appearance) {}
-                is CatalogEntry.Failed -> {
-                    val failure =
-                        LoadFailure(
-                            CanopyError.Unreachable("https://example.test", "offline"),
-                            if (entry.themed) words.get(WordingKey.COMMON_GENERIC_ERROR)
-                            else FallbackWords.MESSAGE,
-                            if (entry.themed) words.get(WordingKey.CAPTCHA_RELOAD)
-                            else FallbackWords.RETRY,
-                            if (entry.themed) words.get(WordingKey.COMMON_CANCEL)
-                            else FallbackWords.CANCEL,
-                            FormFooter.of(catalog.config.branding, words),
-                        )
-
-                    FormStatusView(failure, true, if (entry.themed) theme else null, appearance) {}
-                }
+                is CatalogEntry.Failed ->
+                    FormStatusView(
+                        catalog.failure(entry, words),
+                        entry.showsCancel,
+                        if (entry.themed) theme else null,
+                        appearance,
+                    ) {}
                 is CatalogEntry.AccountFailed -> {
                     val themed = entry.id == "load/account-failed"
 
