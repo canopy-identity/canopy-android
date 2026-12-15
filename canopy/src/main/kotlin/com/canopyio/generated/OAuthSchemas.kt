@@ -30,7 +30,14 @@ internal data class OpenIdConfigurationResponse(
     val idTokenSigningAlgValuesSupported: List<String>,
     val scopesSupported: List<String>,
     val codeChallengeMethodsSupported: List<String>,
+    /**
+     * How a caller authenticates at the token endpoint. `private_key_jwt` is an AI agent's client
+     * assertion, signed by one of its key credentials; an OAuth client uses a secret method, or
+     * `none` when it is public.
+     */
     val tokenEndpointAuthMethodsSupported: List<String>,
+    /** The algorithms a `private_key_jwt` client assertion may be signed with. */
+    val tokenEndpointAuthSigningAlgValuesSupported: List<String>,
     val revocationEndpointAuthMethodsSupported: List<String>,
     /**
      * The languages the hosted pages are written in, which `ui_locales` on the authorization
@@ -106,6 +113,15 @@ internal data class OpenIdConfigurationResponse(
             "token_endpoint_auth_methods_supported",
             JSONArray().also { array0 ->
                 tokenEndpointAuthMethodsSupported.forEach { element0 -> array0.put(element0) }
+            },
+        )
+
+        json.put(
+            "token_endpoint_auth_signing_alg_values_supported",
+            JSONArray().also { array0 ->
+                tokenEndpointAuthSigningAlgValuesSupported.forEach { element0 ->
+                    array0.put(element0)
+                }
             },
         )
 
@@ -306,6 +322,22 @@ internal data class OpenIdConfigurationResponse(
                                 readString(
                                     array0.get(index0),
                                     "OpenIdConfigurationResponseDto.token_endpoint_auth_methods_supported[]",
+                                )
+                            }
+                        },
+                tokenEndpointAuthSigningAlgValuesSupported =
+                    readArray(
+                            json.requiredValue(
+                                "token_endpoint_auth_signing_alg_values_supported",
+                                "OpenIdConfigurationResponseDto.token_endpoint_auth_signing_alg_values_supported",
+                            ),
+                            "OpenIdConfigurationResponseDto.token_endpoint_auth_signing_alg_values_supported",
+                        )
+                        .let { array0 ->
+                            List(array0.length()) { index0 ->
+                                readString(
+                                    array0.get(index0),
+                                    "OpenIdConfigurationResponseDto.token_endpoint_auth_signing_alg_values_supported[]",
                                 )
                             }
                         },
