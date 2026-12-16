@@ -633,7 +633,12 @@ internal fun AlertView(theme: ResolvedTheme, message: FormMessage, modifier: Mod
             modifier = Modifier.padding(top = Stylesheet.Alert.ICON_LIFT.dp),
         )
         Spacer(Modifier.width(alerts.gap.dp))
-        Column {
+        Column(
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    lineSpacing(alerts.fontSize, alerts.fontSize, alerts.lineHeight)
+                )
+        ) {
             message.title?.let {
                 BasicText(
                     it,

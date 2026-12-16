@@ -126,6 +126,15 @@ internal fun scaled(size: Double): Dp = with(LocalDensity.current) { size.toFloa
 
 @Composable internal fun scaled(size: Float): Dp = with(LocalDensity.current) { size.sp.toDp() }
 
+/**
+ * The space between a text of size [above] and the one of size [below] under it, for the CSS
+ * [lineHeight] both have: half of what each one's line height adds, which a text takes only between
+ * its own lines.
+ */
+@Composable
+internal fun lineSpacing(above: Double, below: Double, lineHeight: Double): Dp =
+    scaled((above + below) / 2 * (lineHeight - Stylesheet.NATURAL_LINE_HEIGHT).coerceAtLeast(0.0))
+
 /** Body text at `size`, in `weight`, at the theme's line height unless another is given. */
 internal fun ResolvedTheme.body(
     size: Double,

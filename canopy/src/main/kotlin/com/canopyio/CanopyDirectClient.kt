@@ -86,9 +86,9 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
      *   social sign-in or account link waiting for its return are kept together in a
      *   [KeystoreTokenStore] of their own beside it.
      * @param onSessionEnd Called once when the session ends on its own: Canopy refused a refresh,
-     *   the person ended every session (`session_revoked`), or Canopy refused a call because the
-     *   session is over. A refresh that could not finish (no answer, a server fault, a rate limit)
-     *   ends nothing. Called on a background thread.
+     *   the person ended every session in the Environment (`session_revoked`), or Canopy refused a
+     *   call because the session is over. A refresh that could not finish (no answer, a server
+     *   fault, a rate limit) ends nothing. Called on a background thread.
      */
     public constructor(
         context: Context,
@@ -565,7 +565,7 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
         account.confirmEmailChange(code)
     }
 
-    /** One page of the person's sessions, on every device. */
+    /** One page of the person's sessions in this Environment, on every device. */
     public suspend fun listSessions(page: Int? = null, take: Int? = null): AccountSessionPage =
         account.listSessions(page, take)
 
@@ -574,12 +574,13 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
         account.revokeSession(id)
     }
 
-    /** End every session of the person but this one. Returns how many ended. */
+    /** End every session of the person in this Environment but this one. Returns how many ended. */
     public suspend fun revokeOtherSessions(): Int = account.revokeOtherSessions()
 
     /**
-     * End every session of the person, this one with them. Once Canopy accepts it the session here
-     * ends too, and `onSessionEnd` is called with the code `session_revoked`.
+     * End every session of the person in this Environment, this one with them. Their sessions in
+     * the Account's other Environments go on. Once Canopy accepts it the session here ends too, and
+     * `onSessionEnd` is called with the code `session_revoked`.
      */
     public suspend fun revokeAllSessions() {
         account.revokeAllSessions()
@@ -634,7 +635,7 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
     public suspend fun regenerateRecoveryCodes(language: String? = null): RecoveryCodes =
         account.regenerateRecoveryCodes(language)
 
-    /** The devices that skip the second factor. */
+    /** The devices that skip the second factor in this Environment. */
     public suspend fun listTrustedDevices(): List<TrustedDevice> = account.listTrustedDevices()
 
     /**
@@ -647,9 +648,9 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
     }
 
     /**
-     * Stop every device skipping the second factor, this one with them. Once Canopy accepts it, the
-     * client forgets the remembered device it keeps, so its next sign-in asks for the second
-     * factor; a refusal forgets nothing. The session is not touched.
+     * Stop every device skipping the second factor in this Environment, this one with them. Once
+     * Canopy accepts it, the client forgets the remembered device it keeps, so its next sign-in
+     * asks for the second factor; a refusal forgets nothing. The session is not touched.
      */
     public suspend fun revokeAllTrustedDevices() {
         account.revokeAllTrustedDevices()
