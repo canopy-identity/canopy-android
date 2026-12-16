@@ -9,6 +9,8 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
 ### Fixed
 
 - An alert's title, its message and the message's wrapped lines are evenly
