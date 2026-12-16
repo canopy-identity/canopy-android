@@ -28,6 +28,15 @@ jobs:
     # A clean run takes a few minutes. A hung runner otherwise holds the job
     # for GitHub's default of six hours.
     timeout-minutes: 30
+    env:
+      # Where the generated files are checked against. A pull request into
+      # development, and a push to it, read https://staging.canopy-io.com,
+      # which Canopy publishes from its own development branch, so SDK work
+      # can follow an API change that has merged there but not been released.
+      # Everything else, a release pull request into main and the release
+      # workflow's call included, reads production: an SDK is released only
+      # against what production serves.
+      CANOPY_PUBLISHED_ORIGIN: ${{ (github.base_ref == 'development' || github.ref == 'refs/heads/development') && 'https://staging.canopy-io.com' || 'https://canopy-io.com' }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -66,10 +75,16 @@ jobs:
         run: ./gradlew :canopy:lintRelease :canopy-ui:lintRelease
 
       # Fails when a committed generated file no longer matches what Canopy
-      # publishes. Skips (exit 0, loudly) when a source cannot be reached, so
-      # a network blip does not read as "the API changed".
+      # publishes at CANOPY_PUBLISHED_ORIGIN above. Skips (exit 0, loudly) when
+      # a source cannot be reached, so a network blip does not read as "the API
+      # changed".
       - name: Generated files match what Canopy publishes
         run: ./gradlew :tools:generate --args=--check
+        env:
+          CANOPY_OAUTH_SPEC_URL: ${{ env.CANOPY_PUBLISHED_ORIGIN }}/openapi/oauth.json
+          CANOPY_PORTAL_SPEC_URL: ${{ env.CANOPY_PUBLISHED_ORIGIN }}/openapi/portal.json
+          CANOPY_SESSION_CONFORMANCE_URL: ${{ env.CANOPY_PUBLISHED_ORIGIN }}/conformance/session.json
+          CANOPY_DIRECT_CONFORMANCE_URL: ${{ env.CANOPY_PUBLISHED_ORIGIN }}/conformance/direct.json
 
       # Every module an app inherits by installing the SDK or the form must be
       # on that library's allowlist (canopy/runtime-dependencies.txt,

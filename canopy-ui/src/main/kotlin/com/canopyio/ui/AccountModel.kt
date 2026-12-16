@@ -353,8 +353,22 @@ internal class AccountModel(
     // Moving between screens
 
     /**
-     * Shows `next`. A new screen starts with nothing typed; the profile opens on what is saved,
-     * unless `keepTyped` keeps what the person had after a refused save.
+     * The name a method set up on `page` starts with, as sign-in's setup names it: an authenticator
+     * app's and a security key's; a passkey's starts empty, for the person to say which device
+     * holds it.
+     */
+    private fun defaultFactorLabel(page: AccountPage, words: Words?): String =
+        when {
+            words == null -> ""
+            page is AccountPage.AddTotp -> words.get(WordingKey.MFA_ENROLL_TOTP_DEFAULT_NAME)
+            page is AccountPage.AddWebAuthn && !page.passkey ->
+                words.get(WordingKey.MFA_ENROLL_WEBAUTHN_DEFAULT_NAME)
+            else -> ""
+        }
+
+    /**
+     * Shows `next`. A new screen starts with nothing typed but a new method's name; the profile
+     * opens on what is saved, unless `keepTyped` keeps what the person had after a refused save.
      */
     fun go(next: AccountState, keepTyped: Boolean = false) {
         val previous = state
@@ -365,7 +379,7 @@ internal class AccountModel(
         if (profile != null && !keepTyped && config != null && words != null) {
             fields = ProfileForm(config, words, profile.profile).fields
         } else if ((previous == null || screen(previous) != screen(next)) && !keepTyped) {
-            fields = FormFields()
+            fields = FormFields(factorLabel = defaultFactorLabel(next.page, words))
         }
 
         arrived = busy

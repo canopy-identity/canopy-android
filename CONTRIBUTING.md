@@ -47,6 +47,49 @@ holds a catalog of every state both forms draw, `CanopySignInCatalog`, the
 account form's states in the `account-*` groups after the sign-in ones, which
 the published release variant leaves out.
 
+**The screen snapshots.** `ScreenSnapshotTest` draws every state the catalog
+lists with the real views, on the JVM with Robolectric's native graphics and
+the platform's own fonts, captured by Roborazzi, on a phone 375 dp wide at
+twice its density, portrait, as tall as the state's content where that runs
+past 667 dp. It draws each state five ways (`ScreenSnapshots.Variant`) and
+compares each with its approved image, pixel by pixel:
+
+- `light` and `dark`;
+- `largest-text`: light at a font scale of 2.0, the largest Android offers;
+- `rtl`: light, with both forms' wording set right to left;
+- `brand`: light, in a customized Environment's look, the theme and logo in
+  the snapshots repository's `fixtures` folder.
+
+`./gradlew test` leaves the snapshot tests out: they run only through the
+script, which sets the mode. The approved images live in their own repository,
+[canopy-mobile-snapshots](https://github.com/canopy-identity/canopy-mobile-snapshots),
+under `android/<variant>/<group>/<state>.png`, and `canopy-ui/snapshots/pin`
+names the commit of it this repository is checked against. The check is run by
+hand:
+
+```bash
+canopy-ui/snapshots/snapshots.sh check
+```
+
+A state that differs, a state with no approved image and an approved image of
+no state each fail the check, which lists them all; the drawn image, the
+approved one and their difference are written to
+`canopy-ui/build/snapshots/failures`, in the same `<variant>/<group>/` layout.
+
+To accept a changed image, or a new state's:
+
+1. Draw every state into a checkout of the snapshots repository:
+   `canopy-ui/snapshots/snapshots.sh record <path to canopy-mobile-snapshots>`.
+   It replaces the `android` folder, so a removed state's images go with it.
+2. Open a pull request there with the changed images.
+3. Set `canopy-ui/snapshots/pin` to that commit in the same pull request here.
+
+`CANOPY_SNAPSHOTS_REFERENCE=<path> canopy-ui/snapshots/snapshots.sh check`
+checks against a local checkout instead of the pinned commit. When the approved
+images were drawn with other versions of Robolectric or Roborazzi
+(`android/rendered-with.txt`), `check` says so: text and controls can differ
+between them, so check and record with the versions that file names.
+
 ## Dependencies
 
 Every module an app inherits by installing the SDK (the release variant's
@@ -158,6 +201,22 @@ A generated Kotlin file's header names the published URL whatever it was read
 from, so generating from a local copy and checking against the URL compare the
 content alone.
 
+### Which address CI checks against
+
+CI sets all four overrides to the address that matches the branch:
+
+- A pull request into `development`, and a push to it, read
+  `https://staging.canopy-io.com`, which Canopy publishes from its own
+  `development` branch on every merge. A change that follows an API change can
+  merge here before Canopy releases it.
+- Everything else, a pull request into `main` and the release included, reads
+  `https://canopy-io.com`. An SDK is released only once production serves what
+  it was generated from.
+
+To run the staging check locally, set each override to the same path under
+`https://staging.canopy-io.com`, for example
+`CANOPY_PORTAL_SPEC_URL=https://staging.canopy-io.com/openapi/portal.json ./gradlew :tools:generate --args=--check`.
+
 ## After a Canopy deploy
 
 A Canopy deploy that changes what this SDK reads makes the committed files
@@ -197,7 +256,14 @@ SDK is declared stable.
    into `development`.
 3. **Open a `release:` pull request from `development` into `main` and merge
    it with a merge commit.**
-4. **Tag the merge commit on `main` and push the tag:**
+4. **Walk the sandbox on the candidate before tagging.** In the `canopy`
+   repository, Claude walks `runbooks/journeys/android_sandbox_test.md` Parts 0 to
+   13 ("Agent walk" in that file says how), with the sandbox built against a checkout of the merge commit on `main` (its Part 0 says how),
+   and records the result with its screenshots on the release's OPS ticket.
+   A failure is fixed by pull request and the walk repeated. Nothing is
+   tagged until the walk passes: it is the only check that runs this SDK on
+   a device.
+5. **Tag the merge commit on `main` and push the tag:**
 
    ```bash
    git fetch origin

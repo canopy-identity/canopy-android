@@ -202,7 +202,15 @@ private fun MethodRowView(theme: ResolvedTheme, row: MethodRow, perform: (FormAc
         }
         Column(
             Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Stylesheet.Method.DETAIL_GAP.dp),
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    Stylesheet.Method.DETAIL_GAP.dp +
+                        lineSpacing(
+                            rows.titleFontSize,
+                            rows.detailFontSize,
+                            theme.metrics.text.lineHeight,
+                        )
+                ),
         ) {
             WholeWordsText(
                 row.title,

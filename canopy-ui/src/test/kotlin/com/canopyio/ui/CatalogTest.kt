@@ -123,12 +123,41 @@ class CatalogTest {
             listOf(
                 "load/loading",
                 "load/failed",
+                "load/failed-no-cancel",
+                "load/failed-footer",
                 "load/failed-unthemed",
+                "load/failed-unthemed-no-cancel",
                 "load/account-failed",
                 "load/account-failed-plain",
             ),
             loads,
         )
+    }
+
+    @Test
+    fun theFailedLoadsDrawCancelAndTheFooterAsTheirNamesSay() {
+        val failed =
+            catalog.groups
+                .first { it.first == "load" }
+                .second
+                .filterIsInstance<CatalogEntry.Failed>()
+                .associateBy { it.id }
+
+        for ((id, entry) in failed) {
+            val content = catalog.failure(entry, FormFixtures.words).content(entry.showsCancel)
+
+            assertEquals(
+                id,
+                !id.endsWith("-no-cancel") && id != "load/failed-footer",
+                content.cancel != null,
+            )
+        }
+
+        val footer =
+            catalog.failure(failed.getValue("load/failed-footer"), FormFixtures.words).footer
+
+        assertEquals(3, footer?.links?.size)
+        assertTrue(footer?.attribution != null)
     }
 
     @Test

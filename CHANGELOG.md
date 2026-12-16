@@ -9,6 +9,50 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Fixed
+
+- An alert's title, its message and the message's wrapped lines are evenly
+  spaced, and so are the title and description of each way to verify a
+  sign-in. Before, the second text sat closer to the title than its own lines
+  did to each other.
+- The account form names a new authenticator app **Authenticator app** and a
+  new security key **Security key** in **Name this method**, in the language
+  shown, as setting one up during sign-in does, so the person may keep the
+  name or change it. A passkey's name still starts empty.
+- The account form's **Discard** and **Save** stay in reach while **Profile**
+  has changes to save: where the save bar's place is below the room the
+  screen shows, the bar is drawn at the foot of that room, above the keyboard
+  while it is up, with the focused field above it, and goes back to its place
+  once the changes are saved or discarded. Where the bar would take more than
+  half the room, as in landscape on a small phone, it stays in its place and
+  is reached by scrolling.
+- The embedded forms keep the focused field, its error and its focus ring
+  above the keyboard at every text size and in landscape. While a form is
+  shown it sets its window to resize for the keyboard, and gives the app's
+  own setting back when it closes, so the window no longer pans while the
+  form also makes room, which left a blank band and fields under the
+  keyboard. The screen's alert stays in view with the field where both fit;
+  where only the field's box fits, the box is centred in the room left.
+- The sign-in form no longer puts focus in **Work email** when it opens the
+  single sign-on step with the address already filled in, as it does when
+  leaving **Email** finds an organization that signs in with single sign-on
+  only. No field takes the keyboard then, so a password typed straight after
+  the address is never entered, and shown, in that plain-text field.
+- `CanopyClient.signIn()` now finishes when Android ends the app's process
+  while the Custom Tab is open. The sign-in is kept, encrypted like the
+  session, until the tab answers; the redirect then closes the tab, and the
+  client made in the new process begins the session (or records the refusal
+  on the snapshot) and `changes()` emits. Before, the redirect was dropped:
+  the tab stayed open, and the app came back signed out.
+- `CanopyDirectClient`'s `listSessions`, `revokeOtherSessions`,
+  `revokeAllSessions`, `listTrustedDevices` and `revokeAllTrustedDevices` are
+  described as covering the person's sessions and remembered devices in the
+  client's Environment, as Canopy does; their sessions in the Account's other
+  Environments go on. `revokeAllSessions` ends the session here with the
+  message "Every session in this Environment was ended, this one with them."
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

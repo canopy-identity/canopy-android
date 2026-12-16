@@ -6,6 +6,7 @@ import com.canopyio.hostedlogin.DiscoveryCache
 import com.canopyio.hostedlogin.HostedConfiguration
 import com.canopyio.hostedlogin.HostedLogin
 import com.canopyio.hostedlogin.HostedRefresher
+import com.canopyio.hostedlogin.ReturnedRedirects
 import com.canopyio.hostedlogin.TokenEndpoint
 import com.canopyio.hostedlogin.WebAuthenticator
 import com.canopyio.session.Session
@@ -20,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
  * A client for an Android app that signs people in through Canopy's hosted login, in a Custom Tab,
@@ -45,6 +47,8 @@ public class CanopyClient private constructor(wiring: Wiring) {
         random: RandomSource,
         dispatcher: CoroutineDispatcher,
         onSessionEnd: ((CanopyError) -> Unit)?,
+        pendingStore: TokenStore = InMemoryTokenStore(),
+        redirects: ReturnedRedirects = ReturnedRedirects(),
     ) : this(
         Wiring(
             configuration,
@@ -55,6 +59,8 @@ public class CanopyClient private constructor(wiring: Wiring) {
             random,
             dispatcher,
             onSessionEnd,
+            pendingStore,
+            redirects,
         )
     )
 
@@ -99,6 +105,11 @@ public class CanopyClient private constructor(wiring: Wiring) {
         RandomSource.system,
         Dispatchers.IO.limitedParallelism(1),
         onSessionEnd,
+        KeystoreTokenStore(
+            context.applicationContext,
+            "${issuer.trimEnd('/')} $clientId sign-in",
+        ),
+        ReturnedRedirects.process,
     )
 
     // Signing in and out
@@ -122,6 +133,12 @@ public class CanopyClient private constructor(wiring: Wiring) {
      * too; [CanopyError.Unreachable] when Canopy could not be reached or its answer could not be
      * read; and [CanopyError.Refused] with the code `session_changed`, keeping nothing and revoking
      * what was issued, when the person signed out while this sign-in was finishing.
+     *
+     * Android may end the app's process while the tab is open. The sign-in is kept, encrypted like
+     * the session, until the tab answers, so when the person finishes it the process the redirect
+     * starts finishes it too: the client made there begins the session, or records the refusal on
+     * the snapshot, and [changes] emits. Nobody is waiting for this call then, so read the snapshot
+     * when [changes] emits, as for any change.
      */
     public suspend fun signIn(options: SignInOptions = SignInOptions()) {
         hostedLogin.signIn(options)
@@ -246,6 +263,8 @@ private class Wiring(
     random: RandomSource,
     dispatcher: CoroutineDispatcher,
     onSessionEnd: ((CanopyError) -> Unit)?,
+    pendingStore: TokenStore,
+    redirects: ReturnedRedirects,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val endpoint = TokenEndpoint(configuration.clientId, transport)
@@ -265,5 +284,26 @@ private class Wiring(
         )
 
     val hostedLogin: HostedLogin =
-        HostedLogin(configuration, session, discovery, endpoint, authenticator, random, clock)
+        HostedLogin(
+            configuration,
+            session,
+            discovery,
+            endpoint,
+            authenticator,
+            random,
+            clock,
+            pendingStore,
+        )
+
+    init {
+        // A redirect that reaches this process with no sign-in waiting answers one an earlier
+        // process opened before Android ended it: finish it here if it is this client's.
+        redirects.register { address ->
+            scope.launch {
+                if (hostedLogin.finishReturned(address)) {
+                    redirects.claim(address)
+                }
+            }
+        }
+    }
 }

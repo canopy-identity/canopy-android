@@ -19,15 +19,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
@@ -129,6 +125,15 @@ internal class FocusRequesters {
 internal fun scaled(size: Double): Dp = with(LocalDensity.current) { size.toFloat().sp.toDp() }
 
 @Composable internal fun scaled(size: Float): Dp = with(LocalDensity.current) { size.sp.toDp() }
+
+/**
+ * The space between a text of size [above] and the one of size [below] under it, for the CSS
+ * [lineHeight] both have: half of what each one's line height adds, which a text takes only between
+ * its own lines.
+ */
+@Composable
+internal fun lineSpacing(above: Double, below: Double, lineHeight: Double): Dp =
+    scaled((above + below) / 2 * (lineHeight - Stylesheet.NATURAL_LINE_HEIGHT).coerceAtLeast(0.0))
 
 /** Body text at `size`, in `weight`, at the theme's line height unless another is given. */
 internal fun ResolvedTheme.body(
@@ -324,14 +329,17 @@ internal fun FieldView(
                     if (code) fields.codeLetterSpacing.em else TextStyle.Default.letterSpacing
             )
 
-    // While the field has focus, all of it, its error and the link under it too, is kept in view
-    // above the keyboard as the keyboard opens and the error appears.
-    val relocation = remember { BringIntoViewRequester() }
-    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    // While the field has focus, the most of it that fits (all of it, the box with its error, or
+    // the box, with its focus halo) is kept in view above the keyboard as the keyboard opens and
+    // the error appears.
+    val reveal = remember { FieldReveal() }
+    val page = LocalRevealPage.current
+    val banner = page.banner
+    val halo = with(LocalDensity.current) { fields.focusHaloWidth.toFloat().dp.toPx() }
 
-    LaunchedEffect(focused, block.error, keyboard) {
+    LaunchedEffect(focused, block.error, page.room, banner, page.pinned) {
         if (focused) {
-            relocation.bringIntoView()
+            reveal.reveal(page, halo)
         }
     }
 
@@ -339,7 +347,7 @@ internal fun FieldView(
     val countShown =
         !longText && (focused || length > (count?.max ?: 0) * Stylesheet.Field.COUNT_SHOWN_FROM)
 
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(relocation)) {
+    Column(Modifier.fillMaxWidth().then(reveal.whole)) {
         FieldLabelLine(theme, block.label, block.optional)
 
         block.hint?.let {
@@ -355,7 +363,7 @@ internal fun FieldView(
             focused = focused,
             refused = block.error != null,
             readOnly = block.readOnly,
-            modifier = Modifier.padding(top = fields.labelGap.dp),
+            modifier = Modifier.padding(top = fields.labelGap.dp).then(reveal.box),
             minHeight =
                 if (longText) Stylesheet.Field.LONG_TEXT_MIN_HEIGHT.toDouble() else fields.height,
         ) {
@@ -481,7 +489,7 @@ internal fun FieldView(
             }
         }
 
-        block.error?.let { FieldErrorLine(theme, it) }
+        block.error?.let { FieldErrorLine(theme, it, reveal.error) }
 
         if (longText && count != null) {
             Row(
@@ -572,10 +580,10 @@ internal fun CharacterCountView(
 
 /** Why a field is refused, with the error mark: `.hp-field-error`. */
 @Composable
-internal fun FieldErrorLine(theme: ResolvedTheme, text: String) {
+internal fun FieldErrorLine(theme: ResolvedTheme, text: String, modifier: Modifier = Modifier) {
     val fields = theme.metrics.fields
 
-    Row(Modifier.padding(top = fields.errorGap.dp).clearAndSetSemantics {}) {
+    Row(modifier.padding(top = fields.errorGap.dp).clearAndSetSemantics {}) {
         StrokedMark(
             FormIcons.shapes(FormIcon.ERROR),
             scaled(fields.errorIconSize),

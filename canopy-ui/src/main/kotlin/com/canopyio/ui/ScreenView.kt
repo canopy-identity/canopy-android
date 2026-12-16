@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +53,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -190,6 +194,8 @@ private fun Page(theme: ResolvedTheme, content: ScreenContent, context: BlockCon
     // and an inset is never taken twice.
     val clear = WindowInsets.safeDrawing
 
+    ResizeForKeyboard()
+
     Box(Modifier.fillMaxSize().background(theme.colors.background)) {
         // On a phone the card runs from the top edge, as the hosted page's does, so the strip
         // under the status bar wears the card's surface.
@@ -201,24 +207,39 @@ private fun Page(theme: ResolvedTheme, content: ScreenContent, context: BlockCon
             )
         }
 
+        // What the page shows above the keyboard, and where its alert stands, for a focused field
+        // to
+        // fit the most of itself in.
+        val scroll = rememberScrollState()
+        val page = remember { RevealPage() }
+
+        page.scroll = scroll
+
         Box(
-            Modifier.fillMaxSize().windowInsetsPadding(clear).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(clear)
+                .onSizeChanged { page.room = it.height }
+                .onGloballyPositioned { page.viewport = it }
+                .verticalScroll(scroll),
             contentAlignment = if (theme.isCompact) Alignment.TopCenter else Alignment.Center,
         ) {
-            Column(
-                Modifier.then(
-                        if (theme.isCompact) Modifier.fillMaxWidth()
-                        else
-                            Modifier.widthIn(
-                                max = (if (content.wide) card.wideMaxWidth else card.maxWidth).dp
-                            )
-                    )
-                    .padding(top = card.pagePaddingTop.dp, bottom = card.pagePaddingBottom.dp)
-                    .padding(horizontal = card.pagePaddingInline.dp),
-                verticalArrangement = Arrangement.spacedBy(card.columnGap.dp),
-            ) {
-                CardView(theme) { CardBody(theme, content, context) }
-                content.footer?.let { FooterView(theme, it) }
+            CompositionLocalProvider(LocalRevealPage provides page) {
+                Column(
+                    Modifier.then(
+                            if (theme.isCompact) Modifier.fillMaxWidth()
+                            else
+                                Modifier.widthIn(
+                                    max =
+                                        (if (content.wide) card.wideMaxWidth else card.maxWidth).dp
+                                )
+                        )
+                        .padding(top = card.pagePaddingTop.dp, bottom = card.pagePaddingBottom.dp)
+                        .padding(horizontal = card.pagePaddingInline.dp),
+                    verticalArrangement = Arrangement.spacedBy(card.columnGap.dp),
+                ) {
+                    CardView(theme) { CardBody(theme, content, context) }
+                    content.footer?.let { FooterView(theme, it) }
+                }
             }
         }
     }
@@ -329,7 +350,11 @@ private fun CardBody(theme: ResolvedTheme, content: ScreenContent, context: Bloc
                     else -> 0f
                 }
 
-            AlertView(theme, it, Modifier.padding(top = gap.dp))
+            val page = LocalRevealPage.current
+
+            DisposableEffect(page) { onDispose { page.banner = null } }
+
+            AlertView(theme, it, Modifier.padding(top = gap.dp).then(page.bannerMarker))
         }
 
         if (sections.isNotEmpty()) {
@@ -608,7 +633,12 @@ internal fun AlertView(theme: ResolvedTheme, message: FormMessage, modifier: Mod
             modifier = Modifier.padding(top = Stylesheet.Alert.ICON_LIFT.dp),
         )
         Spacer(Modifier.width(alerts.gap.dp))
-        Column {
+        Column(
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    lineSpacing(alerts.fontSize, alerts.fontSize, alerts.lineHeight)
+                )
+        ) {
             message.title?.let {
                 BasicText(
                     it,

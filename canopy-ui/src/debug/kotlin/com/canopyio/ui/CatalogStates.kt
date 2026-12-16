@@ -232,6 +232,9 @@ internal class CatalogStates(
         return config(mapOf("branding" to branding))
     }
 
+    /** The configuration whose branding carries every footer link and the mark. */
+    fun everyFooter(): DirectAuthConfig = branded(FOOTER_LINKS, attribution = true)
+
     /**
      * `state` with the footer under its card: every link and the mark, some links alone, the mark
      * alone, and addresses the API would not take, which draw nothing.

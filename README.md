@@ -15,7 +15,7 @@ Add it from Maven Central at an exact version. In your app module's `build.gradl
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.3.0")
+    implementation("com.canopy-io:canopy-android:0.3.1")
 }
 ```
 
@@ -23,8 +23,8 @@ For the [sign-in form](#sign-in-form) drawn in Jetpack Compose, add its library 
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.3.0")
-    implementation("com.canopy-io:canopy-android-ui:0.3.0")
+    implementation("com.canopy-io:canopy-android:0.3.1")
+    implementation("com.canopy-io:canopy-android-ui:0.3.1")
 }
 ```
 
@@ -125,6 +125,10 @@ canopy.signOut()
 ```
 
 Every method is safe to call from any coroutine on any thread, including the main thread: the work runs off it.
+
+**The process being ended**
+
+Android may end the app's process while the Custom Tab is open. The sign-in is kept until the tab answers, encrypted like the session, so when the person finishes signing in the redirect starts the app again, closes the tab, and the client made in the new process finishes the sign-in. Nobody is waiting for `signIn()` then: render from `getSnapshot()` each time `changes()` emits, and the person appears signed in.
 
 ## API
 

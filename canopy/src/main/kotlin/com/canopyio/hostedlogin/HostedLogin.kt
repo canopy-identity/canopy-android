@@ -2,6 +2,7 @@ package com.canopyio.hostedlogin
 
 import com.canopyio.CanopyError
 import com.canopyio.SignInOptions
+import com.canopyio.TokenStore
 import com.canopyio.canopyError
 import com.canopyio.generated.OAuthTokenResponse
 import com.canopyio.session.IssuedTokens
@@ -156,6 +157,8 @@ internal class HostedLogin(
     private val authenticator: WebAuthenticator,
     private val random: RandomSource,
     private val clock: SessionClock,
+    /** Where the sign-in under way is kept while its Custom Tab is open. */
+    private val pending: TokenStore,
 ) {
     /** Open the hosted sign-in, and keep the session its answer begins. */
     suspend fun signIn(options: SignInOptions): Unit = session.confined {
@@ -190,6 +193,10 @@ internal class HostedLogin(
         options.loginHint?.takeIf { it.isNotEmpty() }?.let { query += "login_hint" to it }
         options.uiLocales?.takeIf { it.isNotEmpty() }?.let { query += "ui_locales" to it }
 
+        // Kept until the tab answers, so a process started by the redirect after this one ended
+        // can finish the sign-in (finishReturned). A store that cannot be written only loses that.
+        bestEffort { pending.write(PendingSignIn(state, nonce, pkce.verifier).encode()) }
+
         val answer =
             try {
                 Result.success(
@@ -202,6 +209,8 @@ internal class HostedLogin(
                 Result.failure(error)
             }
 
+        bestEffort { pending.delete() }
+
         // The snapshot keeps its status while the Custom Tab is open. Once it has returned, read
         // the stored session if nothing has, so whatever this sign-in ends in is recorded against
         // the session really held: a cancelled or refused sign-in then leaves a stored session
@@ -211,6 +220,41 @@ internal class HostedLogin(
         restoreQuietly()
 
         finishSignIn(answer.getOrThrow(), state, nonce, pkce.verifier)
+    }
+
+    /**
+     * Finish the kept sign-in that `address` answers, when the redirect reached a process other
+     * than the one that opened the Custom Tab, because Android ended that one behind the tab.
+     * Returns whether `address` answered it. The session it begins, or the refusal, reaches the app
+     * through the snapshot and [Session.changes], as nobody is waiting for the call.
+     */
+    suspend fun finishReturned(address: String): Boolean = session.confined {
+        val kept =
+            try {
+                pending.read()?.let { PendingSignIn.decode(it) }
+            } catch (_: Exception) {
+                null
+            }
+        val state = Addresses.queryParameters(address)["state"]
+
+        if (kept == null || state != kept.state) {
+            return@confined false
+        }
+
+        // Claimed before the exchange, so the code is never sent twice.
+        bestEffort { pending.delete() }
+        restoreQuietly()
+
+        try {
+            finishSignIn(address, kept.state, kept.nonce, kept.verifier)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A refusal is on the snapshot already, as finishSignIn records it; no answer leaves
+            // the session as it was.
+        }
+
+        true
     }
 
     /**
@@ -392,6 +436,14 @@ internal class HostedLogin(
             session.restore()
         } catch (_: Exception) {
             // The read is tried again by the next call that needs the session.
+        }
+    }
+
+    private inline fun bestEffort(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: Exception) {
+            // See the callers.
         }
     }
 

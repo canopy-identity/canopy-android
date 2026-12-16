@@ -19,7 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,7 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -48,6 +55,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /** A panel: `fill` inside a hairline `line`, rounded `radius`. */
 internal fun Modifier.formPanel(fill: Color, line: Color, radius: Float): Modifier {
@@ -799,6 +807,10 @@ internal fun SaveBarBlockView(
         }
     val padded =
         Modifier.fillMaxWidth()
+            .pinnedToRoom(
+                pins = block.discard != null || block.save != null || block.saving,
+                surface = colors.surface,
+            )
             .heightIn(min = scaled(bar.MIN_HEIGHT))
             .formPanel(fill, edge, theme.radius.panel)
             .padding(
@@ -830,6 +842,68 @@ internal fun SaveBarBlockView(
         }
     }
 }
+
+/**
+ * While [pins], keeps the save bar in reach as the person edits: where its place in the form is
+ * below the room the page shows (above the keyboard while it is up), it is drawn at the foot of
+ * that room, as a sticky footer is. It stays in its place where it would take more than
+ * [Stylesheet.SaveBar.PIN_MAX_SHARE] of the room, which then belongs to the field being typed in.
+ * The page keeps the focused field above it.
+ */
+@Composable
+private fun Modifier.pinnedToRoom(pins: Boolean, surface: Color): Modifier {
+    val page = LocalRevealPage.current
+    val gap = with(LocalDensity.current) { Stylesheet.SaveBar.PIN_GAP.dp.toPx() }
+    var height by remember { mutableIntStateOf(0) }
+    // The bar's foot in the scrolled column, which scrolling does not move.
+    var foot by remember { mutableFloatStateOf(0f) }
+    val kept = if (pins) pinnedKept(height, gap, page.room) else 0
+    val pinned = kept > 0
+
+    SideEffect { page.pinned = kept }
+
+    DisposableEffect(page) { onDispose { page.pinned = 0 } }
+
+    return onGloballyPositioned { bar ->
+        height = bar.size.height
+
+        val viewport = page.viewport?.takeIf { it.isAttached }
+
+        if (viewport != null) {
+            foot = viewport.localBoundingBoxOf(bar, false).bottom + (page.scroll?.value ?: 0)
+        }
+    }
+        .graphicsLayer {
+            translationY =
+                if (pinned) -pinnedLift(foot - (page.scroll?.value ?: 0), page.room, gap) else 0f
+        }
+        // Around the pinned bar's corners and in the gap under it, the card's surface, not the
+        // form scrolling past.
+        .drawBehind {
+            if (pinned) {
+                drawRect(surface, Offset.Zero, Size(size.width, size.height + gap))
+            }
+        }
+}
+
+/**
+ * The height, in pixels, kept at the foot of [room] for a pinned save bar [height] tall with its
+ * [gap] under it, or 0 where it would take more than [Stylesheet.SaveBar.PIN_MAX_SHARE] of the room
+ * and stays in its place.
+ */
+internal fun pinnedKept(height: Int, gap: Float, room: Int): Int =
+    if (height > 0 && height + gap <= room * Stylesheet.SaveBar.PIN_MAX_SHARE) {
+        (height + gap).roundToInt()
+    } else {
+        0
+    }
+
+/**
+ * How far, in pixels, a pinned save bar whose place ends [foot] down the room is drawn above that
+ * place: none while its place is in the [room] above the [gap], else up to the foot of the room.
+ */
+internal fun pinnedLift(foot: Float, room: Int, gap: Float): Float =
+    (foot - (room - gap)).coerceAtLeast(0f)
 
 @Composable
 private fun SaveBarNote(

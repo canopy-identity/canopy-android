@@ -127,6 +127,45 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+    // The screen snapshots only (below).
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+}
+
+// The screen snapshots: every state the catalog lists, drawn by the real views and compared with
+// the approved images. They run only when snapshots/snapshots.sh names a mode
+// (`-Pcanopy.snapshots.mode`), and then alone; every other test run leaves them out, so
+// `./gradlew test` draws nothing. The script's other properties reach the tests as system
+// properties of the same names.
+val snapshotMode = providers.gradleProperty("canopy.snapshots.mode")
+val snapshotProperties =
+    listOf("images", "fixtures", "failures", "renderedWith").associate { name ->
+        "canopy.snapshots.$name" to providers.gradleProperty("canopy.snapshots.$name")
+    }
+val robolectricVersion = libs.versions.robolectric.get()
+val roborazziVersion = libs.versions.roborazzi.get()
+
+tasks.withType<Test>().configureEach {
+    if (!snapshotMode.isPresent) {
+        exclude("**/ScreenSnapshot*")
+
+        return@configureEach
+    }
+
+    filter.includeTestsMatching("com.canopyio.ui.ScreenSnapshot*")
+    systemProperty("canopy.snapshots.mode", snapshotMode.get())
+    snapshotProperties.forEach { (name, value) -> value.orNull?.let { systemProperty(name, it) } }
+    // What drew the images, for rendered-with.txt.
+    systemProperty("canopy.snapshots.robolectric", robolectricVersion)
+    systemProperty("canopy.snapshots.roborazzi", roborazziVersion)
+    // Robolectric's native graphics (ScreenSnapshotTest) through the platform's hardware
+    // renderer, as a device draws, so shadows and clipped layers are drawn.
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    systemProperty("java.awt.headless", "true")
+    maxHeapSize = "2g"
+    // The images are written outside the build, so every run draws them again.
+    outputs.upToDateWhen { false }
 }
 
 mavenPublishing {

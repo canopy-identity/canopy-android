@@ -152,7 +152,7 @@ internal class DirectAccount(private val login: DirectLogin) {
             endOnItsOwn(
                 CanopyError.clientRefusal(
                     "session_revoked",
-                    "Every session was ended, this one with them.",
+                    "Every session in this Environment was ended, this one with them.",
                 )
             )
         }
