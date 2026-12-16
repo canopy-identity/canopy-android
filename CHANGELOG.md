@@ -9,8 +9,14 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
 ### Fixed
 
+- An alert's title, its message and the message's wrapped lines are evenly
+  spaced, and so are the title and description of each way to verify a
+  sign-in. Before, the second text sat closer to the title than its own lines
+  did to each other.
 - The account form names a new authenticator app **Authenticator app** and a
   new security key **Security key** in **Name this method**, in the language
   shown, as setting one up during sign-in does, so the person may keep the
@@ -40,6 +46,12 @@ Each released version's section is the body of its GitHub Release, verbatim.
   client made in the new process begins the session (or records the refusal
   on the snapshot) and `changes()` emits. Before, the redirect was dropped:
   the tab stayed open, and the app came back signed out.
+- `CanopyDirectClient`'s `listSessions`, `revokeOtherSessions`,
+  `revokeAllSessions`, `listTrustedDevices` and `revokeAllTrustedDevices` are
+  described as covering the person's sessions and remembered devices in the
+  client's Environment, as Canopy does; their sessions in the Account's other
+  Environments go on. `revokeAllSessions` ends the session here with the
+  message "Every session in this Environment was ended, this one with them."
 
 ## [0.3.0] - 2026-12-09
 

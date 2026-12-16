@@ -544,7 +544,7 @@ subtitle: Sign in again from your application to continue.
 mark: CLOCK QUIET
 == account-ended/signed-out
 heading: You're signed out everywhere
-subtitle: Every device you were signed in on has been signed out. Sign in again from your application to continue.
+subtitle: You're signed out of this application on every device. Sign in again from your application to continue.
 mark: SIGN_OUT SUCCESS
 == account-security/two-step-off-alert-success~password-set
 heading: Security settings
@@ -730,7 +730,7 @@ part
 heading: Security settings
 subtitle: Manage how you sign in to your account.
 tabs: [Security] | Profile
-alert: success: Every trusted device will ask for your two-factor method next time.
+alert: success: Every device trusted for this application will ask for your two-factor method next time.
 wide
 part
   section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
@@ -750,7 +750,7 @@ part
 heading: Security settings
 subtitle: Manage how you sign in to your account.
 tabs: [Security] | Profile
-alert: success: Every other device is signed out.
+alert: success: Every other device is signed out of this application.
 wide
 part
   section "How you sign in" icon LOCK detail "Your email, password, passkeys and the accounts you can sign in with."
@@ -1235,7 +1235,7 @@ part
 back: Back to Security settings
 heading: Unlink Google
 subtitle: Confirm it's you to unlink Google. You won't be able to sign in with it any more.
-alert: error: This is your only way to sign in. Set a password or link another account first.
+alert: error: This is your only way to sign in. Add another way to sign in first.
 focus: field Code
 wide
 part
@@ -1756,7 +1756,7 @@ part
 == account-confirm/sign-out-everywhere
 back: Back to Security settings
 heading: Sign out everywhere else?
-subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+subtitle: You'll be signed out of this application on every other device, and will need to sign in again there.
 wide
 part
   signup IncludeThisDevice Checkbox "Sign out this device too"
@@ -1766,7 +1766,7 @@ part
 == account-confirm/sign-out-everywhere~this-device
 back: Back to Security settings
 heading: Sign out everywhere else?
-subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+subtitle: You'll be signed out of this application on every other device, and will need to sign in again there.
 wide
 part
   signup IncludeThisDevice Checkbox "Sign out this device too"
@@ -1776,7 +1776,7 @@ part
 == account-confirm/sign-out-everywhere~busy
 back: Back to Security settings
 heading: Sign out everywhere else?
-subtitle: Every other device you're signed in on will be signed out, and will need to sign in again.
+subtitle: You'll be signed out of this application on every other device, and will need to sign in again there.
 wide
 part
   signup IncludeThisDevice Checkbox "Sign out this device too" disabled
@@ -1786,7 +1786,7 @@ part
 == account-confirm/revoke-all-devices
 back: Back to Security settings
 heading: Stop trusting all devices?
-subtitle: Every device will ask for your two-step verification at its next sign-in.
+subtitle: Every device trusted for this application will ask for your two-step verification at its next sign-in.
 wide
 part
   actions
