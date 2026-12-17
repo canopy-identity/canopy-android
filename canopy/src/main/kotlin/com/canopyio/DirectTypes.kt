@@ -18,7 +18,12 @@ public sealed class SignInStep {
         val recoveryCodes: List<String>?,
         /** The answer to a challenge that asked to remember the device. */
         val deviceRemembered: Boolean?,
-    ) : SignInStep()
+    ) : SignInStep() {
+        /** This step with its recovery codes redacted, so a log of it holds none. */
+        override fun toString(): String =
+            "SignedIn(identity=$identity, mfaEnrollmentPending=$mfaEnrollmentPending, " +
+                "recoveryCodes=${redacted(recoveryCodes)}, deviceRemembered=$deviceRemembered)"
+    }
 
     /**
      * The credentials were right and a second factor is due. [factors] names the ones the person
@@ -34,7 +39,12 @@ public sealed class SignInStep {
         val expiresAt: String,
         /** The person signing in. */
         val identity: DirectIdentity,
-    ) : SignInStep()
+    ) : SignInStep() {
+        /** This step with its token redacted, so a log of it holds none. */
+        override fun toString(): String =
+            "MfaRequired(challengeToken=$REDACTED, factors=$factors, expiresAt=$expiresAt, " +
+                "identity=$identity)"
+    }
 
     /**
      * A second factor is required and the person has none: enrol one of [factors] with
@@ -50,7 +60,12 @@ public sealed class SignInStep {
         val totp: MfaEnrollmentTotp?,
         /** The person signing in. */
         val identity: DirectIdentity,
-    ) : SignInStep()
+    ) : SignInStep() {
+        /** This step with its token and the authenticator app's secret redacted. */
+        override fun toString(): String =
+            "MfaEnrollmentRequired(enrollmentToken=$REDACTED, factors=$factors, totp=$totp, " +
+                "identity=$identity)"
+    }
 
     /**
      * Every factor has cleared, but the person owes answers to the required sign-up [fields]: send
@@ -68,7 +83,12 @@ public sealed class SignInStep {
         val identity: DirectIdentity,
         /** The recovery codes of a first factor enrolled on the way; show them once. */
         val recoveryCodes: List<String>?,
-    ) : SignInStep()
+    ) : SignInStep() {
+        /** This step with its token and recovery codes redacted, so a log of it holds none. */
+        override fun toString(): String =
+            "ProfileCompletionRequired(completionToken=$REDACTED, fields=$fields, " +
+                "expiresAt=$expiresAt, identity=$identity, recoveryCodes=${redacted(recoveryCodes)})"
+    }
 
     /**
      * The address is not verified yet: ask the person to follow the link or enter the code the
@@ -79,6 +99,12 @@ public sealed class SignInStep {
         val email: String?
     ) : SignInStep()
 }
+
+/** What a secret prints as. */
+private const val REDACTED = "<redacted>"
+
+/** `null`, or that a value is there, never the value. */
+private fun redacted(value: Any?): String = if (value == null) "null" else REDACTED
 
 /** What [CanopyDirectClient.start] and the single sign-on, social sign-in and link calls end in. */
 public sealed class DirectSignInResult {

@@ -231,6 +231,8 @@ private fun MethodRowView(theme: ResolvedTheme, row: MethodRow, perform: (FormAc
 internal fun CopyBoxView(block: CopyBoxBlock, context: BlockContext) {
     val theme = context.theme
 
+    HiddenFromRecents()
+
     Column(Modifier.fillMaxWidth()) {
         block.label?.let {
             FieldLabelLine(theme, it)
@@ -340,6 +342,9 @@ private fun CopyBox(
 @Composable
 internal fun CodeGridView(block: CodeGridBlock, context: BlockContext) {
     val theme = context.theme
+
+    HiddenFromRecents()
+
     val codes = theme.metrics.codes
     val columns = theme.codesColumns.coerceAtLeast(Stylesheet.Codes.LEAST_COLUMNS)
     val size = theme.codesFontSize

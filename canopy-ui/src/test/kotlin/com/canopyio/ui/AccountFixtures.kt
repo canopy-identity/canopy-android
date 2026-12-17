@@ -501,6 +501,9 @@ internal class FakeAccountCalls(
 
     /** Set to hold a request to change the address until it is completed. */
     var emailChangeGate: CompletableDeferred<Unit>? = null
+
+    /** Set to hold a request for new recovery codes until it is completed. */
+    var regenerateGate: CompletableDeferred<Unit>? = null
     val sessionChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 
     fun calls(name: String): List<String> = made.filter { it == name || it.startsWith("$name ") }
@@ -685,6 +688,7 @@ internal class FakeAccountCalls(
     }
 
     override suspend fun regenerateRecoveryCodes(language: String?): RecoveryCodes {
+        regenerateGate?.await()
         change("regenerate_recovery_codes")
 
         return AccountFixtures.recoveryCodes(enrolledCodes)

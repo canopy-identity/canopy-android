@@ -19,7 +19,11 @@ public sealed class CanopySignInStart {
     public data class Link(
         /** The link as the app received it, such as the data of the opening intent. */
         public val url: String
-    ) : CanopySignInStart()
+    ) : CanopySignInStart() {
+        /** The link without its query, whose token is a secret, so a log of it holds none. */
+        override fun toString(): String =
+            "Link(url=${url.substringBefore('?')}${if ('?' in url) "?<redacted>" else ""})"
+    }
 }
 
 /** How the form signs people in, beyond what the Environment sets. */

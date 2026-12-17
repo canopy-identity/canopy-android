@@ -469,6 +469,10 @@ internal data class OAuthTokenResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "OAuthTokenResponse(accessToken=<redacted>, idToken=${if (idToken == null) "null" else "<redacted>"}, tokenType=$tokenType, expiresIn=$expiresIn, refreshToken=${if (refreshToken == null) "null" else "<redacted>"}, issuedTokenType=$issuedTokenType, scope=$scope)"
 }
 
 /** The OpenAPI schema `OAuthErrorResponseDto`. */

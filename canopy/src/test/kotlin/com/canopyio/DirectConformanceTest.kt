@@ -47,7 +47,7 @@ import org.junit.runners.Parameterized
 class DirectConformanceTest {
     /** A replayer refuses a version of the format it does not know. */
     @Test
-    fun bundleIsVersionOne() {
+    fun bundleIsVersionTwo() {
         assertEquals(DirectConformance.FORMAT_VERSION.toLong(), DirectConformance.bundle["version"])
     }
 
@@ -132,7 +132,7 @@ class DirectConformanceReplayTest(private val name: String) {
 /** The bundle, and which cases this replay runs. */
 internal object DirectConformance {
     /** The format version this replay understands. */
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     /** Every capability the format names, as this replay knows them. */
     val KNOWN_CAPABILITIES =

@@ -21,8 +21,8 @@ import org.json.JSONObject
  * signing out and every session ending leave it. One is kept, whoever signs in.
  *
  * A return is the `state` of each single sign-on, social sign-in and account link the client sent
- * the person away for, kept so the return finds it after the app was quit and opened again. A state
- * answers one return, and one a day old is dropped.
+ * the person away for, kept so the return finds it after the app was quit and opened again, with a
+ * sign-in's PKCE verifier. A state answers one return, and one a day old is dropped.
  *
  * A store that cannot be read is read as empty: the sign-in goes ahead without the remembered
  * device, and the person is asked for their second factor. Used only on the session's dispatcher.
@@ -36,10 +36,23 @@ internal class DirectState(private val store: TokenStore, private val clock: Ses
         val provider: String?,
         /** When the person was sent away, in milliseconds since the epoch. */
         val createdAt: Long,
+        /**
+         * For a sign-in: the PKCE verifier whose challenge the start carried, sent to redeem the
+         * return. A link has none: the API redeems its code only for the person who started it.
+         */
+        val codeVerifier: String? = null,
     ) {
         enum class Kind(val rawValue: String) {
             SIGN_IN("sign_in"),
             LINK("link"),
+        }
+
+        /** Names whether a verifier is kept, never the verifier. */
+        override fun toString(): String {
+            val verifier = if (codeVerifier == null) "null" else "<redacted>"
+
+            return "Pending(kind=$kind, organization=$organization, provider=$provider, " +
+                "createdAt=$createdAt, codeVerifier=$verifier)"
         }
     }
 
@@ -170,6 +183,7 @@ internal class DirectState(private val store: TokenStore, private val clock: Ses
                 entry.put("created_at", pending.createdAt)
                 pending.organization?.let { entry.put("organization", it) }
                 pending.provider?.let { entry.put("provider", it) }
+                pending.codeVerifier?.let { entry.put(CODE_VERIFIER, it) }
                 states.put(state, entry)
             }
 
@@ -196,6 +210,7 @@ internal class DirectState(private val store: TokenStore, private val clock: Ses
             json.opt("organization") as? String,
             json.opt("provider") as? String,
             createdAt.toLong(),
+            json.opt(CODE_VERIFIER) as? String,
         )
     }
 
@@ -214,6 +229,7 @@ internal class DirectState(private val store: TokenStore, private val clock: Ses
         const val DEVICE_TOKEN: String = "trusted_device_token"
         const val DEVICE_EXPIRES_AT: String = "trusted_device_expires_at"
         private const val PENDING = "pending"
+        private const val CODE_VERIFIER = "code_verifier"
     }
 }
 
