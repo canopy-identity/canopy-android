@@ -156,6 +156,7 @@ class SessionTest {
 
         assertTrue(test.transport.isWaiting(Fixture.TOKEN_PATH))
 
+        test.transport.script(Fixture.REVOKE_PATH, HttpResponse(200))
         test.client.signOut()
         test.transport.resume(Fixture.TOKEN_PATH)
 

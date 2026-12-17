@@ -31,8 +31,12 @@ Each released version's section is the body of its GitHub Release, verbatim.
   that redirects, set it to the final address.
 - `signOut()` on `CanopyClient` forgets the session first. With no network
   the person is now signed out of the app and `signOut()` throws
-  `Unreachable`; before, it threw before forgetting anything and the person
-  stayed signed in. A refresh still under way when the person signs out has
+  `Unreachable` when Canopy's discovery document could not be read, or when
+  the revocation got no answer and the end-session tab was closed before it
+  came back on `postLogoutRedirectUri`; before, it threw before forgetting
+  anything and the person stayed signed in. Without a post-logout address
+  closing the tab is how it ends, so the app cannot be told whether Canopy was
+  reached. A refresh still under way when the person signs out has
   what it was issued given up, on `CanopyClient` (its refresh token revoked)
   and `CanopyDirectClient` (its session ended) alike; a refresh that crosses
   `switchOrganization` keeps the session.
@@ -56,7 +60,9 @@ Each released version's section is the body of its GitHub Release, verbatim.
 - In `canopy-android-ui`, the activity's picture in the Recents screen is
   turned off while recovery codes or an authenticator app's key are on the
   screen, on Android 13 and later, and turned back on when they leave.
-  Screenshots still show them.
+  Screenshots still show them, and so does Recents opened straight from the
+  form, which shows the app live until the person moves on; only
+  `FLAG_SECURE` hides that.
 - In `canopy-android-ui`, an answer that arrives after the session ended, such
   as new recovery codes, no longer shows on the account form: the ended page
   stays.

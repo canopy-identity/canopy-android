@@ -395,19 +395,41 @@ internal class HostedLogin(
 
     /**
      * Revoke the forgotten session's refresh token, then open the end-session endpoint with its ID
-     * token as the hint.
+     * token as the hint. Ending the session there revokes the tokens too, so the tab opens whatever
+     * the revocation's answer. A revocation that got no answer is thrown when nothing shows Canopy
+     * was told: the tab was closed before it came back on the post-logout address, or there is no
+     * end-session endpoint. Without a post-logout address closing the tab is the normal end, so
+     * nothing can be told from it.
      */
     private suspend fun endAtCanopy(document: Discovery, tokens: StoredSession?) {
         val refreshToken = tokens?.refreshToken
         val revocation = document.revocationEndpoint
 
+        var unanswered: CanopyError.Unreachable? = null
+
         if (refreshToken != null && revocation != null) {
-            // Ending the session at Canopy below revokes this sign-in's refresh tokens too, so a
-            // failed revocation is not worth stopping for.
-            revokeQuietly(revocation, refreshToken)
+            try {
+                endpoint.post(
+                    revocation,
+                    listOf("token" to refreshToken, "token_type_hint" to "refresh_token"),
+                )
+            } catch (unreachable: CanopyError.Unreachable) {
+                // Kept until the tab says whether Canopy was told some other way.
+                unanswered = unreachable
+            } catch (_: CanopyError) {
+                // Canopy answered: ending the session there below revokes this sign-in's refresh
+                // tokens too, so a refusal is not worth stopping for.
+            }
         }
 
-        val endSession = document.endSessionEndpoint ?: return
+        val endSession = document.endSessionEndpoint
+
+        if (endSession == null) {
+            unanswered?.let { throw it }
+
+            return
+        }
+
         val query = mutableListOf("client_id" to configuration.clientId)
         val idToken = tokens?.idToken
         val postLogout = configuration.postLogoutRedirectUri
@@ -435,6 +457,12 @@ internal class HostedLogin(
                     postLogout ?: configuration.redirectUri,
                 )
             } catch (_: CanopyError.Cancelled) {
+                // Closed before it came back on a post-logout address, so nothing shows Canopy was
+                // told. Without one, closing is how the tab ends.
+                if (postLogout != null) {
+                    unanswered?.let { throw it }
+                }
+
                 return
             }
 
