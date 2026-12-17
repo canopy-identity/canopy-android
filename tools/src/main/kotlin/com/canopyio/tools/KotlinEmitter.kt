@@ -194,6 +194,36 @@ class KotlinEmitter(
          */
         const val PUBLIC_PACKAGE = "com.canopyio"
 
+        /**
+         * The fields, by the name the API gives them, whose values are secrets: a type holding one
+         * prints it redacted, so an app that logs a value writes no secret to the log.
+         */
+        val SECRET_FIELDS: Set<String> =
+            setOf(
+                "access_token",
+                "refresh_token",
+                "id_token",
+                "challenge_token",
+                "enrollment_token",
+                "completion_token",
+                "trusted_device_token",
+                "step_up_token",
+                "sso_token",
+                "passkey_token",
+                "transit_token",
+                "link_code",
+                "code_verifier",
+                "recovery_codes",
+                "manual_entry_key",
+                "otpauth_uri",
+                "password",
+                "current_password",
+                "new_password",
+            )
+
+        /** What a secret prints as. */
+        private const val REDACTED = "<redacted>"
+
         /** The hand-written type an answer to a sign-up field is read as. */
         private const val SIGNUP_ANSWER = "SignupAnswer"
 
@@ -580,6 +610,7 @@ class KotlinEmitter(
         val nestedNames = mutableSetOf(typeName, "Companion")
         val reads = StringBuilder()
         val writes = StringBuilder()
+        val printed = ArrayList<String>()
 
         for ((key, property) in properties.members) {
             val location = "$name.$key"
@@ -614,6 +645,14 @@ class KotlinEmitter(
 
             val optional = property["nullable"] == Json.Bool(true) || key !in required
             val keyLiteral = literal(key)
+
+            printed +=
+                when {
+                    key !in SECRET_FIELDS -> "$kotlinName=\$$kotlinName"
+                    optional ->
+                        "$kotlinName=\${if ($kotlinName == null) \"null\" else \"$REDACTED\"}"
+                    else -> "$kotlinName=$REDACTED"
+                }
             val documentation =
                 description(property) ?: if (isPublic) "The `$key` the API sends." else null
 
@@ -669,6 +708,18 @@ class KotlinEmitter(
             append(reads)
             append("            )\n")
             append("    }\n")
+
+            if (properties.members.any { (key, _) -> key in SECRET_FIELDS }) {
+                append("\n")
+                append(
+                    "    /** This value with its secrets redacted, so a log of it holds none. */\n"
+                )
+                append(
+                    "    override fun toString(): String =\n" +
+                        "        \"$typeName(${printed.joinToString(", ")})\"\n"
+                )
+            }
+
             append("}\n")
         }
     }

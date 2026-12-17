@@ -147,7 +147,14 @@ public class CanopyClient private constructor(wiring: Wiring) {
     /**
      * Sign out of the app and of Canopy: forget the session, revoke its refresh token, then open
      * Canopy's end-session page in a Custom Tab with the ID token as the hint, so the next sign-in
-     * asks for the person again. The session is forgotten even when a later step fails.
+     * asks for the person again.
+     *
+     * The session is forgotten first, with no network and with a store that cannot be read, and
+     * stays forgotten whatever fails after: a refresh still in flight keeps nothing and has its
+     * refresh token revoked. Throws [CanopyError.Unreachable] when Canopy could not be reached to
+     * revoke and end the session there. When the store could not delete the session, the store's
+     * error (an `IOException` from [KeystoreTokenStore], which empties its file so the next launch
+     * starts signed out) is thrown once every other step is done.
      */
     public suspend fun signOut() {
         hostedLogin.signOut()

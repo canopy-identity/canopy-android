@@ -218,6 +218,9 @@ internal class SharedTokenStore : TokenStore {
     /** While set, reading the store fails, as a store whose key cannot be used does. */
     var readFails = false
 
+    /** While set, deleting the value fails and leaves it, as a file that cannot be removed does. */
+    var deleteFails = false
+
     override fun read(): ByteArray? {
         if (readFails) {
             throw IOException("The store cannot be read now.")
@@ -231,6 +234,10 @@ internal class SharedTokenStore : TokenStore {
     }
 
     override fun delete() {
+        if (deleteFails) {
+            throw IOException("The store cannot delete now.")
+        }
+
         value = null
     }
 

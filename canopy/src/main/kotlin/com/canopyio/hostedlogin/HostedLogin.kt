@@ -9,6 +9,7 @@ import com.canopyio.session.IssuedTokens
 import com.canopyio.session.RefreshFailure
 import com.canopyio.session.Session
 import com.canopyio.session.SessionRefresher
+import com.canopyio.session.StoredSession
 import com.canopyio.support.Addresses
 import com.canopyio.support.FormEncoding
 import com.canopyio.support.HttpReading
@@ -140,6 +141,20 @@ internal class HostedRefresher(
             answer.refreshToken,
             idToken,
             answer.expiresIn.toDouble(),
+        )
+    }
+
+    /**
+     * Revoke, at the revocation endpoint, the refresh token a refresh issued after its session
+     * ended.
+     */
+    override suspend fun discard(issued: IssuedTokens) {
+        val refreshToken = issued.refreshToken ?: return
+        val revocation = discovery.document().revocationEndpoint ?: return
+
+        endpoint.post(
+            revocation,
+            listOf("token" to refreshToken, "token_type_hint" to "refresh_token"),
         )
     }
 }
@@ -361,15 +376,28 @@ internal class HostedLogin(
 
     /**
      * Sign out of the app and of Canopy: forget the session, revoke its refresh token, then open
-     * the end-session endpoint with the ID token as the hint.
+     * the end-session endpoint with the ID token as the hint. The session is forgotten first,
+     * whatever fails after: a later step's error is thrown once it has been forgotten, and the
+     * store's error, when it could not delete the session, once every step is done.
      */
     suspend fun signOut(): Unit = session.confined {
-        session.restore()
+        // A store that cannot be read is no reason to keep the person signed in.
+        session.receiveSignOut()
 
-        // Discovery first: the tokens are taken as the session is forgotten, in one step, so a
-        // refresh that finishes while discovery is read is revoked and hinted with what it issued.
+        // The tokens are taken as the session is forgotten, in one step. A refresh still in flight
+        // keeps nothing when it is answered, and the session revokes the refresh token it issued.
+        val signedOut = session.signOut()
         val document = discovery.document()
-        val tokens = session.signOut()
+
+        endAtCanopy(document, signedOut.tokens)
+        signedOut.storeFailure?.let { throw it }
+    }
+
+    /**
+     * Revoke the forgotten session's refresh token, then open the end-session endpoint with its ID
+     * token as the hint.
+     */
+    private suspend fun endAtCanopy(document: Discovery, tokens: StoredSession?) {
         val refreshToken = tokens?.refreshToken
         val revocation = document.revocationEndpoint
 
@@ -379,7 +407,7 @@ internal class HostedLogin(
             revokeQuietly(revocation, refreshToken)
         }
 
-        val endSession = document.endSessionEndpoint ?: return@confined
+        val endSession = document.endSessionEndpoint ?: return
         val query = mutableListOf("client_id" to configuration.clientId)
         val idToken = tokens?.idToken
         val postLogout = configuration.postLogoutRedirectUri
@@ -407,7 +435,7 @@ internal class HostedLogin(
                     postLogout ?: configuration.redirectUri,
                 )
             } catch (_: CanopyError.Cancelled) {
-                return@confined
+                return
             }
 
         if (state != null && Addresses.queryParameters(answer)["state"] != state) {

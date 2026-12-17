@@ -42,6 +42,11 @@ internal data class StoredSession(
      */
     val identity: DirectIdentity? = null,
 ) {
+    /** The tokens redacted, so a log of this holds none. */
+    override fun toString(): String =
+        "StoredSession(accessToken=$REDACTED, refreshToken=${redacted(refreshToken)}, " +
+            "idToken=${redacted(idToken)}, expiresAt=$expiresAt, identity=$identity)"
+
     fun encode(): ByteArray {
         val json = JSONObject()
 
@@ -88,6 +93,9 @@ internal data class StoredSession(
  * the identity are held in memory, and are had again by trading it.
  */
 internal data class StoredRefreshToken(val refreshToken: String) {
+    /** The token redacted, so a log of this holds none. */
+    override fun toString(): String = "StoredRefreshToken(refreshToken=$REDACTED)"
+
     fun encode(): ByteArray =
         JSONObject().put("refresh_token", refreshToken).toString().toByteArray(Charsets.UTF_8)
 
@@ -113,7 +121,18 @@ internal data class IssuedTokens(
     val expiresIn: Double,
     /** The signed-in person, as the Direct API names them. A Hosted Login answer names none. */
     val identity: DirectIdentity? = null,
-)
+) {
+    /** The tokens redacted, so a log of this holds none. */
+    override fun toString(): String =
+        "IssuedTokens(accessToken=$REDACTED, refreshToken=${redacted(refreshToken)}, " +
+            "idToken=${redacted(idToken)}, expiresIn=$expiresIn, identity=$identity)"
+}
+
+/** What a token prints as. */
+private const val REDACTED = "<redacted>"
+
+/** `null`, or that a token is there, never the token. */
+private fun redacted(value: String?): String = if (value == null) "null" else REDACTED
 
 /** What a session keeps in its store between launches. */
 internal enum class SessionPersistence {
@@ -159,9 +178,17 @@ internal sealed class RefreshFailure(val error: CanopyError) : Exception(error) 
  * How a session trades its refresh token for new tokens. A Hosted Login session refreshes at the
  * OAuth token endpoint; another way of signing in supplies its own.
  */
-internal fun interface SessionRefresher {
+internal interface SessionRefresher {
     /** Trade `refreshToken` for new tokens. Throws [RefreshFailure], or `CancellationException`. */
     suspend fun refresh(refreshToken: String): IssuedTokens
+
+    /**
+     * Give up tokens a refresh issued after the session it was asked for ended (a sign-out, or the
+     * session ending on its own): nobody holds them, so they are revoked. Never called when the
+     * session was only replaced, by a sign-in or an organization switch, which can be the same
+     * Canopy session. Best effort: a failure changes nothing.
+     */
+    suspend fun discard(issued: IssuedTokens)
 }
 
 /**
@@ -289,6 +316,21 @@ internal class Session(
     fun receiveCall() {
         callsReceived += 1
         restore()
+    }
+
+    /**
+     * Note a sign-out from the app, and read the stored session first if nothing has yet. A store
+     * that cannot be read is no reason to keep the person signed in: the sign-out goes on, and
+     * deletes what the store holds.
+     */
+    fun receiveSignOut() {
+        callsReceived += 1
+
+        try {
+            restore()
+        } catch (_: Exception) {
+            // The sign-out forgets the session all the same.
+        }
     }
 
     /**
@@ -429,31 +471,32 @@ internal class Session(
         setSnapshot(status, error)
     }
 
+    /** What a sign-out took as it forgot the session. */
+    class SignedOut(
+        /** The tokens held, for a Hosted Login sign-out. */
+        val tokens: StoredSession?,
+        /** The access token held, for a Direct API sign-out. */
+        val accessToken: String?,
+        /** The refresh token held or stored, for a Direct API sign-out. */
+        val refreshToken: String?,
+        /** The store's error when it could not delete the session, thrown once the rest is done. */
+        val storeFailure: Exception?,
+    )
+
     /**
      * The person signed out: forget the session without reporting it as ended on its own, and
-     * return the tokens it held, in the same step, so nothing refreshed in between is missed.
+     * return what it held, in the same step, so nothing refreshed in between is missed. A refresh
+     * still in flight keeps nothing when it is answered, and gives up what it was issued.
      */
-    fun signOut(): StoredSession? {
+    fun signOut(): SignedOut {
         val tokens = held?.tokens
-
-        signOutCount += 1
-        ended(null)
-
-        return tokens
-    }
-
-    /**
-     * The person signed out of a Direct API session: forget it, and return its access token and the
-     * refresh token in the store, in the same step.
-     */
-    fun signOutDirect(): Pair<String?, String?> {
-        val accessToken = held?.tokens?.accessToken
         val refreshToken = refreshTokenStored
 
         signOutCount += 1
-        ended(null)
 
-        return accessToken to refreshToken
+        val failure = ended(null)
+
+        return SignedOut(tokens, tokens?.accessToken, refreshToken, failure)
     }
 
     /**
@@ -623,6 +666,7 @@ internal class Session(
         }
 
         val askedIn = epoch
+        val endingsAsked = endingCount
         val issued: IssuedTokens
 
         try {
@@ -653,6 +697,15 @@ internal class Session(
         }
 
         if (epoch != askedIn) {
+            // The session was replaced or ended while this was answered, and keeps nothing of it.
+            // Only when it ended (a sign-out, or the session ending on its own) is what it issued
+            // given up, as a late sign-in answer is: nobody holds that session any more. A session
+            // only replaced, such as by an organization switch, may be the same Canopy session,
+            // whose current token this answer can be, so nothing is given up that would end it.
+            if (endingCount != endingsAsked) {
+                discardQuietly(issued)
+            }
+
             throw CanopyError.sessionChanged()
         }
 
@@ -736,17 +789,40 @@ internal class Session(
         onSessionEnd?.invoke(error)
     }
 
-    /** Nobody is signed in, and nothing held stands. */
-    private fun ended(error: CanopyError?) {
+    /**
+     * Nobody is signed in, and nothing held stands. Returns the store's error when it could not
+     * delete the session, which only a sign-out reports.
+     */
+    private fun ended(error: CanopyError?): Exception? {
         held = null
         storedRefreshToken = null
         stepUp = null
         restored = true
         epoch += 1
         endingCount += 1
-        bestEffort { store.delete() }
+
+        val failure =
+            try {
+                store.delete()
+                null
+            } catch (failed: Exception) {
+                failed
+            }
+
         clearHeldAnswers()
         setSnapshot(SessionSnapshot.Status.SIGNED_OUT, error)
+
+        return failure
+    }
+
+    private suspend fun discardQuietly(issued: IssuedTokens) {
+        try {
+            refresher.discard(issued)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // See SessionRefresher.discard: a failure changes nothing.
+        }
     }
 
     /**

@@ -9,6 +9,56 @@ Each released version's section is the body of its GitHub Release, verbatim.
 
 ## [Unreleased]
 
+### Changed
+
+- `CanopyDirectClient` binds each single sign-on and social sign-in to itself
+  with PKCE: the address `ssoSignInUrl` and `socialSignInUrl` return carries a
+  `code_challenge`, the verifier is kept with the return's `state`, and
+  `start(url)` sends it to redeem the return. Another app on the device that
+  receives the return on the same custom scheme can no longer redeem it. A
+  return started by an earlier version and finished by this one answers
+  `state_mismatch`: the person starts the sign-in again. Nothing you write
+  changes.
+- The SDK no longer follows a redirect. When Canopy's address answers with
+  one, the call throws `CanopyError.Unreachable`, whose `reason` names the
+  origin the redirect pointed to (never its path or query) and asks you to set
+  the `issuer` or `baseUrl` to that final address. Before, a redirect was
+  followed, and a request's body and headers, such as a refresh token or a
+  step-up proof, went to the address it named. A refresh that meets a
+  redirect keeps the session. If your `issuer` or `baseUrl` is an address
+  that redirects, set it to the final address.
+- `signOut()` on `CanopyClient` forgets the session first. With no network
+  the person is now signed out of the app and `signOut()` throws
+  `Unreachable`; before, it threw before forgetting anything and the person
+  stayed signed in. A refresh still under way when the person signs out has
+  what it was issued given up, on `CanopyClient` (its refresh token revoked)
+  and `CanopyDirectClient` (its session ended) alike; a refresh that crosses
+  `switchOrganization` keeps the session.
+- `signOut()` on either client signs the person out even when the stored
+  session cannot be read. When `KeystoreTokenStore` cannot delete its file, it
+  empties it, so the next launch starts signed out, and `signOut()` throws the
+  store's `IOException` once every other step is done. Before, the failure was
+  silent and the next launch restored the session.
+
+### Fixed
+
+- A `Retry-After` of more than a day is read as one day.
+- An answer that could not be read no longer puts its text in the error's
+  message: on a device the JSON parser's message holds the whole answer,
+  tokens included, and apps log errors. The same holds for the other
+  failures an error names, such as a Custom Tab that could not open.
+- `toString()` of a sign-in step, an authenticator app's enrollment, new
+  recovery codes and `CanopySignInStart.Link` prints their tokens, recovery
+  codes, keys and the link's query as `<redacted>`, so an app that logs a
+  result writes no secret to logcat.
+- In `canopy-android-ui`, the activity's picture in the Recents screen is
+  turned off while recovery codes or an authenticator app's key are on the
+  screen, on Android 13 and later, and turned back on when they leave.
+  Screenshots still show them.
+- In `canopy-android-ui`, an answer that arrives after the session ended, such
+  as new recovery codes, no longer shows on the account form: the ended page
+  stays.
+
 ## [0.3.1] - 2026-12-16
 
 ### Fixed

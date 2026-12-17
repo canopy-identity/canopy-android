@@ -6,6 +6,7 @@ import com.canopyio.generated.SignupFieldsRefusalData
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,9 @@ internal interface HttpTransport {
 
 /**
  * The transport an app gets: `HttpURLConnection`, with no response cache, on the IO dispatcher. A
- * cancelled call interrupts the blocking read.
+ * cancelled call interrupts the blocking read. A redirect is never followed: the `3xx` itself is
+ * the answer, so a request's body (a refresh token, a password) and its headers (the access token,
+ * a step-up proof) reach no address but the one the SDK named.
  */
 internal object UrlConnectionTransport : HttpTransport {
     private const val CONNECT_TIMEOUT_MILLIS = 15_000
@@ -66,6 +69,7 @@ internal object UrlConnectionTransport : HttpTransport {
                 connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
                 connection.readTimeout = READ_TIMEOUT_MILLIS
                 connection.useCaches = false
+                connection.instanceFollowRedirects = false
 
                 for ((name, value) in request.headers) {
                     connection.setRequestProperty(name, value)
@@ -100,17 +104,73 @@ internal object UrlConnectionTransport : HttpTransport {
 
 /** How the SDK reads answers: every failure becomes a [CanopyError], never a parsing error. */
 internal object HttpReading {
-    /** Send `request`; no answer at all is [CanopyError.Unreachable]. */
-    suspend fun send(request: HttpRequest, transport: HttpTransport): HttpResponse =
-        try {
-            transport.send(request)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: IOException) {
-            throw CanopyError.Unreachable(Addresses.withoutQuery(request.url), error.toString())
-        } catch (error: RuntimeException) {
-            throw CanopyError.Unreachable(Addresses.withoutQuery(request.url), error.toString())
+    /** The longest wait a `Retry-After` is read as: one day, in seconds. */
+    const val LONGEST_RETRY_AFTER: Double = 86_400.0
+
+    /**
+     * Send `request`; no answer at all is [CanopyError.Unreachable], and so is a redirect, which is
+     * never followed.
+     */
+    suspend fun send(request: HttpRequest, transport: HttpTransport): HttpResponse {
+        val response =
+            try {
+                transport.send(request)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: IOException) {
+                // The network stack's own words: they name the host or the timeout, never a body.
+                throw CanopyError.Unreachable(Addresses.withoutQuery(request.url), error.toString())
+            } catch (error: RuntimeException) {
+                throw CanopyError.Unreachable(
+                    Addresses.withoutQuery(request.url),
+                    failureKind(error),
+                )
+            }
+
+        // A `304` answers a read sent with `If-None-Match`; every other `3xx` is a redirect.
+        if (response.status in 300..399 && response.status != NOT_MODIFIED) {
+            throw redirected(request, response)
         }
+
+        return response
+    }
+
+    /**
+     * A redirect from Canopy's address: the issuer or base URL names an address that is not the one
+     * Canopy answers on. Names only the origin it pointed to, never its path or query, which can
+     * carry what that address was sent.
+     */
+    private fun redirected(request: HttpRequest, response: HttpResponse): CanopyError {
+        val target =
+            response.header("Location")?.let { location ->
+                try {
+                    val uri = URI(request.url).resolve(location.trim())
+                    val scheme = uri.scheme
+                    val host = uri.host
+
+                    if (scheme == null || host.isNullOrEmpty()) {
+                        null
+                    } else {
+                        "$scheme://$host" + if (uri.port >= 0) ":${uri.port}" else ""
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        val pointed = target?.let { " to $it" } ?: ""
+
+        return CanopyError.Unreachable(
+            Addresses.withoutQuery(request.url),
+            "Canopy's address answered with a redirect (${response.status})$pointed, which is " +
+                "not followed. Set the issuer or base URL to the final address.",
+        )
+    }
+
+    /**
+     * An unexpected failure by its kind alone: its message can hold what it was reading (on a
+     * device, `org.json` puts its whole input there), and an error's text is what apps log.
+     */
+    fun failureKind(error: Throwable): String = "Failed with ${error.javaClass.name}."
 
     /**
      * A response's JSON body, an empty object when it has none. A body that is not JSON (a proxy's
@@ -146,10 +206,11 @@ internal object HttpReading {
     fun <T> decode(response: HttpResponse, url: String, read: (JSONObject) -> T): T =
         try {
             read(JSONObject(response.text))
-        } catch (error: JSONException) {
+        } catch (_: JSONException) {
+            // A fixed reason: the parser's message can hold the answer, tokens and all.
             throw CanopyError.Unreachable(
                 Addresses.withoutQuery(url),
-                "The response could not be read: ${error.message}",
+                "The response could not be read: it is not what the SDK reads.",
             )
         }
 
@@ -214,10 +275,15 @@ internal object HttpReading {
         return apiRefusal(response, body)
     }
 
-    /** A response's `Retry-After`, in seconds, when it gives a positive number of them. */
+    /**
+     * A response's `Retry-After`, in seconds, when it gives a positive number of them, held to one
+     * day at most, so no wait a server names is too long to count in.
+     */
     fun retryAfter(response: HttpResponse): Double? {
         val seconds = response.header("Retry-After")?.trim()?.toDoubleOrNull() ?: return null
 
-        return if (seconds.isFinite() && seconds > 0) seconds else null
+        return if (seconds.isFinite() && seconds > 0) minOf(seconds, LONGEST_RETRY_AFTER) else null
     }
+
+    private const val NOT_MODIFIED = 304
 }

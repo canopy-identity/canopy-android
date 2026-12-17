@@ -1993,6 +1993,10 @@ internal constructor(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "TotpEnrollmentStart(enrollmentToken=<redacted>, otpauthUri=<redacted>, manualEntryKey=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentityMfaTotpEnrollVerifyResponseDto`. */
@@ -2071,6 +2075,10 @@ internal constructor(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "FactorEnrolled(factor=$factor, recoveryCodes=<redacted>, recoveryCodesGeneration=$recoveryCodesGeneration)"
 }
 
 /** The OpenAPI schema `MfaRecoveryCodesResponseDto`. */
@@ -2135,6 +2143,10 @@ internal constructor(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "RecoveryCodes(recoveryCodes=<redacted>, recoveryCodesGeneration=$recoveryCodesGeneration)"
 }
 
 /** The OpenAPI schema `MfaTrustedDeviceResponseDto`. */
@@ -2521,6 +2533,10 @@ internal constructor(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "KeyEnrolled(factor=$factor, recoveryCodes=${if (recoveryCodes == null) "null" else "<redacted>"}, recoveryCodesGeneration=$recoveryCodesGeneration)"
 }
 
 /** The OpenAPI schema `IdentitySocialProviderDto`. */
@@ -6841,6 +6857,10 @@ internal constructor(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaEnrollmentTotp(otpauthUri=<redacted>, manualEntryKey=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentityAuthThemeStatusDto`. */

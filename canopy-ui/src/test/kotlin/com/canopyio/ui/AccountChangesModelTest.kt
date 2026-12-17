@@ -653,6 +653,58 @@ class AccountChangesModelTest {
         assertEquals(success(AccountWordingKey.NOTICE_CODES_REGENERATED), model.alert)
     }
 
+    /**
+     * New recovery codes answered after the session ended: the ended page stays, and no code is
+     * anywhere in what the form holds, nor is a tab saved to reopen on.
+     */
+    @Test
+    fun recoveryCodesAnsweredAfterTheSessionEndedAreNeverShown() = runTest {
+        val (model, calls) =
+            loaded(AccountFixtures.held(listOf("password"), mapOf("recovery_codes_remaining" to 3)))
+        val saved = mutableListOf<CanopyAccountStart?>()
+
+        model.onSave = { saved += it }
+        calls.enrolledCodes = listOf("aaaa-bbbb", "cccc-dddd")
+        model.run(FormAction.OpenChange(AccountChange.RegenerateCodes))
+        model.type { it.copy(code = "abcd-efgh") }
+        calls.regenerateGate = kotlinx.coroutines.CompletableDeferred()
+
+        val proving = launch { model.run(FormAction.ProveStepUp) }
+
+        runCurrent()
+        model.end(CanopyAccountOutcome.SESSION_ENDED)
+        calls.regenerateGate?.complete(Unit)
+        proving.join()
+
+        assertEquals(AccountState(AccountPage.Ended), model.state)
+        assertNull(model.data)
+        assertFalse(model.state.toString().contains("aaaa-bbbb"))
+        assertNull(saved.last())
+        assertEquals(listOf(CanopyAccountOutcome.SESSION_ENDED), outcomes)
+    }
+
+    /** A refusal answered after the session ended leaves the ended page as it is. */
+    @Test
+    fun aRefusalAnsweredAfterTheSessionEndedIsNeverShown() = runTest {
+        val (model, calls) =
+            loaded(AccountFixtures.held(listOf("password"), mapOf("recovery_codes_remaining" to 3)))
+
+        model.run(FormAction.OpenChange(AccountChange.RegenerateCodes))
+        model.type { it.copy(code = "abcd-efgh") }
+        calls.regenerateGate = kotlinx.coroutines.CompletableDeferred()
+
+        val proving = launch { model.run(FormAction.ProveStepUp) }
+
+        runCurrent()
+        model.end(CanopyAccountOutcome.SESSION_ENDED)
+        calls.refusals["regenerate_recovery_codes"] =
+            AccountFixtures.refusal("request.rate_limited", 429)
+        calls.regenerateGate?.complete(Unit)
+        proving.join()
+
+        assertEquals(AccountState(AccountPage.Ended), model.state)
+    }
+
     @Test
     fun theFirstProofByPasswordIsRefusedUnderTheFieldThenOnToAdding() = runTest {
         val (model, calls) = loaded()

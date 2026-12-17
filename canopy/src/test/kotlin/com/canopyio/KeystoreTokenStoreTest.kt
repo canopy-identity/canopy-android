@@ -1,6 +1,7 @@
 package com.canopyio
 
 import java.io.File
+import java.io.IOException
 import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -48,6 +49,35 @@ class KeystoreTokenStoreTest {
 
         assertNull(store.read())
         assertFalse(file.exists())
+    }
+
+    /**
+     * A file that cannot be removed (its directory refuses it) is emptied before the store throws,
+     * and an empty file reads as no session, so the session is not restored at the next launch.
+     */
+    @Test
+    fun aFileThatCannotBeDeletedIsEmptiedAndReadsAsNoSession() {
+        val directory = File(folder.root, "sessions")
+        val file = File(directory, "one")
+        val store = store(file)
+
+        store.write("refresh-token-value".toByteArray())
+        assertTrue(directory.setWritable(false))
+
+        try {
+            try {
+                store.delete()
+                fail("Expected the delete to throw")
+            } catch (_: IOException) {
+                // The caller is told.
+            }
+
+            assertTrue(file.exists())
+            assertEquals(0L, file.length())
+            assertNull(store.read())
+        } finally {
+            directory.setWritable(true)
+        }
     }
 
     @Test

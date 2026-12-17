@@ -2,6 +2,7 @@ package com.canopyio.hostedlogin
 
 import android.content.Context
 import com.canopyio.CanopyError
+import com.canopyio.support.HttpReading
 import java.net.URI
 import kotlinx.coroutines.CompletableDeferred
 
@@ -152,7 +153,8 @@ internal class CustomTabAuthenticator(private val launch: (String) -> Unit) : We
         fun couldNotOpen(url: String, error: Throwable?): CanopyError =
             CanopyError.Unreachable(
                 url.substringBefore('?'),
-                "The Custom Tab could not open" + (error?.let { ": $it" } ?: "."),
+                "The Custom Tab could not open" +
+                    (error?.let { ": ${HttpReading.failureKind(it)}" } ?: "."),
             )
     }
 }

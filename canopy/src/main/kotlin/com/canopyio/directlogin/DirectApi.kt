@@ -3,6 +3,7 @@ package com.canopyio.directlogin
 import com.canopyio.CanopyError
 import com.canopyio.SignupAnswer
 import com.canopyio.canopyError
+import com.canopyio.generated.IdentityLogout
 import com.canopyio.generated.IdentityRefreshResponse
 import com.canopyio.generated.RefreshToken
 import com.canopyio.session.IssuedTokens
@@ -121,6 +122,24 @@ internal class DirectRefresher(private val api: DirectApi) : SessionRefresher {
             idToken = null,
             expiresIn = answer.expiresIn.toDouble(),
             identity = answer.identity,
+        )
+    }
+
+    /**
+     * End, with its own tokens, the session a refresh was answered in after that session ended
+     * here, as a sign-in's late answer is.
+     */
+    override suspend fun discard(issued: IssuedTokens) {
+        val plain =
+            api.request("POST", "logout", body = IdentityLogout(issued.refreshToken).toJson())
+
+        api.send(
+            HttpRequest(
+                plain.method,
+                plain.url,
+                plain.headers + ("Authorization" to "Bearer ${issued.accessToken}"),
+                plain.body,
+            )
         )
     }
 }

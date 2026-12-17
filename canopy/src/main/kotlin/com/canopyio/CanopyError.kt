@@ -1,5 +1,7 @@
 package com.canopyio
 
+import com.canopyio.support.HttpReading
+
 /**
  * Everything the SDK throws or reports.
  *
@@ -47,8 +49,10 @@ public sealed class CanopyError(message: String) : Exception(message) {
     }
 
     /**
-     * No answer could be read from [url]: the request failed, or a successful answer could not be
-     * decoded. [reason] is for logs.
+     * No answer could be read from [url]: the request failed, a successful answer could not be
+     * decoded, or the address answered with a redirect, which the SDK never follows (the issuer or
+     * base URL is not the address Canopy answers on; [reason] names the origin it pointed to).
+     * [reason] is for logs.
      */
     public class Unreachable(
         /** The address that could not be read, without its query. */
@@ -190,6 +194,10 @@ internal val CanopyError.endsSession: Boolean
         return status in 400..499 && status != 408 && status != 429 && code != "server_error"
     }
 
-/** Any failure as a [CanopyError]. */
+/**
+ * Any failure as a [CanopyError]. Another failure is named by its kind alone: its message can hold
+ * what it was reading.
+ */
 internal fun canopyError(error: Throwable): CanopyError =
-    error as? CanopyError ?: CanopyError.Refused("server_error", error.toString(), null, null, null)
+    error as? CanopyError
+        ?: CanopyError.Refused("server_error", HttpReading.failureKind(error), null, null, null)
