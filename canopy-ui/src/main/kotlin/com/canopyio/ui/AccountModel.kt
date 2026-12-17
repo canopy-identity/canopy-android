@@ -93,7 +93,11 @@ internal class AccountModel(
     /** Signing out everywhere, which ends this session on purpose. */
     internal var signingOut = false
 
-    /** The form is showing that the session ended, and has told the app. */
+    /**
+     * The form is showing that the session ended, and has told the app. From then on nothing
+     * changes the screen, the data or the tab saved: an answer still out when the session ended
+     * (new recovery codes, a refusal, a profile read) arrives to a form that no longer shows it.
+     */
     var ending = false
         private set
 
@@ -242,7 +246,14 @@ internal class AccountModel(
     private fun fail(error: Throwable) {
         val failure =
             error as? CanopyError
-                ?: CanopyError.Refused("server_error", error.toString(), null, null, null)
+                ?: CanopyError.Refused(
+                    "server_error",
+                    // Its kind alone: an exception's message can hold what it was reading.
+                    "Failed with ${error.javaClass.name}.",
+                    null,
+                    null,
+                    null,
+                )
         val words = words
 
         phase =
@@ -298,7 +309,9 @@ internal class AccountModel(
             )
         }
 
-        data = read
+        if (!ending) {
+            data = read
+        }
 
         return AccountState(AccountPage.Security(read), alert(read))
     }
@@ -339,7 +352,6 @@ internal class AccountModel(
             return
         }
 
-        ending = true
         data = null
         go(
             AccountState(
@@ -347,6 +359,8 @@ internal class AccountModel(
                 else AccountPage.SignedOut
             )
         )
+        // Set once the ended page is shown: from here on go and redraw change nothing.
+        ending = true
         onOutcome(outcome)
     }
 
@@ -371,6 +385,10 @@ internal class AccountModel(
      * opens on what is saved, unless `keepTyped` keeps what the person had after a refused save.
      */
     fun go(next: AccountState, keepTyped: Boolean = false) {
+        if (ending) {
+            return
+        }
+
         val previous = state
         val profile = (next.page as? AccountPage.Profile)?.page
         val config = config
@@ -421,6 +439,10 @@ internal class AccountModel(
      * form's controls that change only what is shown.
      */
     fun redraw(next: AccountState) {
+        if (ending) {
+            return
+        }
+
         state = next
     }
 
@@ -565,7 +587,10 @@ internal class AccountModel(
             }
 
             withdrawPasskeysIfUnavailable(error)
-            state = state?.copy(alert = words.refusal(error))
+
+            if (!ending) {
+                state = state?.copy(alert = words.refusal(error))
+            }
         }
 
         fields = fields.forgetSecrets()

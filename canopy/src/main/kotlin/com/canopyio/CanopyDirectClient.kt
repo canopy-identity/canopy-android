@@ -325,7 +325,10 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
     /**
      * Sign out: forget the session here first, then ask Canopy to end it. Whatever Canopy answers,
      * the client is signed out; no answer at all throws [CanopyError.Unreachable], since the
-     * session may still stand at Canopy. The remembered device is kept.
+     * session may still stand at Canopy. The remembered device is kept. A refresh still in flight
+     * keeps nothing, and its session is ended at Canopy too. A store that cannot be read or cannot
+     * delete the session does not keep the person signed in; the store's error is thrown once
+     * Canopy has answered.
      */
     public suspend fun signOut() {
         login.signOut()
@@ -708,9 +711,10 @@ public class CanopyDirectClient private constructor(wiring: DirectWiring) {
 
     /**
      * The address that starts a single sign-on through the connection [resolveSso] named. A fresh
-     * `state` is kept for its return, with `organization` (its id, to start the session inside it).
-     * Open the address in a Custom Tab yourself, then pass the address it comes back to to [start];
-     * or call [signInWithSso], which does both.
+     * `state` is kept for its return, with `organization` (its id, to start the session inside it)
+     * and a PKCE verifier, whose S256 challenge the address carries; [start] sends the verifier to
+     * redeem the return, so only this client can. Open the address in a Custom Tab yourself, then
+     * pass the address it comes back to to [start]; or call [signInWithSso], which does both.
      *
      * @param returnUrl Where Canopy sends the person back: one of the Environment's SSO return
      *   URLs, exactly, such as `com.example.app:/sso`.

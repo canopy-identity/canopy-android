@@ -601,6 +601,10 @@ internal data class IdentityLogin(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLogin(publishableKey=$publishableKey, email=$email, password=<redacted>, captchaToken=$captchaToken, organization=$organization, trustedDeviceToken=${if (trustedDeviceToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityLoginResponseDto`. */
@@ -848,6 +852,10 @@ internal data class IdentityLoginResponse(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLoginResponse(requiresMfaChallenge=$requiresMfaChallenge, expiresIn=$expiresIn, identity=$identity, accessToken=${if (accessToken == null) "null" else "<redacted>"}, tokenType=$tokenType, refreshToken=${if (refreshToken == null) "null" else "<redacted>"}, deviceRemembered=$deviceRemembered, trustedDeviceToken=${if (trustedDeviceToken == null) "null" else "<redacted>"}, trustedDeviceExpiresAt=$trustedDeviceExpiresAt, mfaChallenge=$mfaChallenge, mfaEnrollmentPending=$mfaEnrollmentPending, graceExpiresAt=$graceExpiresAt, requiresMfaEnrollment=$requiresMfaEnrollment, mfaEnrollment=$mfaEnrollment, requiresProfileCompletion=$requiresProfileCompletion, profileCompletion=$profileCompletion, recoveryCodes=${if (recoveryCodes == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityLoginSsoRecoveryDto`. */
@@ -1081,6 +1089,10 @@ internal data class IdentityEmailOtpVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityEmailOtpVerify(publishableKey=$publishableKey, email=$email, code=$code, organization=$organization, trustedDeviceToken=${if (trustedDeviceToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityLoginMfaEnrollTotpVerifyDto`. */
@@ -1143,6 +1155,10 @@ internal data class IdentityLoginMfaEnrollTotpVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLoginMfaEnrollTotpVerify(publishableKey=$publishableKey, enrollmentToken=<redacted>, code=$code, label=$label)"
 }
 
 /** The OpenAPI schema `IdentityLoginProfileDto`. */
@@ -1215,6 +1231,10 @@ internal data class IdentityLoginProfile(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLoginProfile(completionToken=<redacted>, firstName=$firstName, lastName=$lastName, profile=$profile)"
 }
 
 /** The OpenAPI schema `RefreshTokenDto`. */
@@ -1248,6 +1268,10 @@ internal data class RefreshToken(
                     }
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "RefreshToken(refreshToken=${if (refreshToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityRefreshResponseDto`. */
@@ -1318,6 +1342,10 @@ internal data class IdentityRefreshResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityRefreshResponse(accessToken=<redacted>, tokenType=$tokenType, expiresIn=$expiresIn, refreshToken=${if (refreshToken == null) "null" else "<redacted>"}, identity=$identity)"
 }
 
 /** The OpenAPI schema `SwitchOrganizationDto`. */
@@ -1360,6 +1388,10 @@ internal data class SwitchOrganization(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "SwitchOrganization(orgId=$orgId, refreshToken=${if (refreshToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityOrganizationSwitchResponseDto`. */
@@ -1476,6 +1508,10 @@ internal data class IdentityOrganizationSwitchResponse(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityOrganizationSwitchResponse(requiresMfaChallenge=$requiresMfaChallenge, expiresIn=$expiresIn, accessToken=${if (accessToken == null) "null" else "<redacted>"}, tokenType=$tokenType, refreshToken=${if (refreshToken == null) "null" else "<redacted>"}, mfaChallenge=$mfaChallenge, mfaEnrollmentPending=$mfaEnrollmentPending, graceExpiresAt=$graceExpiresAt)"
 }
 
 /** The OpenAPI schema `IdentityLogoutDto`. */
@@ -1511,6 +1547,10 @@ internal data class IdentityLogout(
                     }
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLogout(refreshToken=${if (refreshToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityVerifyEmailDto`. */
@@ -1844,6 +1884,10 @@ internal data class IdentityRegister(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityRegister(publishableKey=$publishableKey, email=$email, password=<redacted>, firstName=$firstName, lastName=$lastName, profile=$profile, captchaToken=$captchaToken, language=$language)"
 }
 
 /** The OpenAPI schema `IdentityForgotPasswordDto`. */
@@ -1966,6 +2010,10 @@ internal data class IdentityResetPasswordCode(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityResetPasswordCode(publishableKey=$publishableKey, email=$email, code=$code, password=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentityResetPasswordDto`. */
@@ -2007,6 +2055,9 @@ internal data class IdentityResetPassword(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String = "IdentityResetPassword(token=$token, password=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentityResetPasswordCheckDto`. */
@@ -2082,6 +2133,10 @@ internal data class IdentityChangePassword(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityChangePassword(currentPassword=<redacted>, newPassword=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentitySetPasswordDto`. */
@@ -2114,6 +2169,9 @@ internal data class IdentitySetPassword(
                     )
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String = "IdentitySetPassword(newPassword=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentityRequestEmailChangeDto`. */
@@ -2172,6 +2230,10 @@ internal data class IdentityRequestEmailChange(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityRequestEmailChange(newEmail=$newEmail, currentPassword=${if (currentPassword == null) "null" else "<redacted>"}, language=$language)"
 }
 
 /** The OpenAPI schema `IdentityConfirmEmailChangeDto`. */
@@ -2460,6 +2522,10 @@ internal data class IdentityAcceptInvite(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityAcceptInvite(token=$token, firstName=$firstName, lastName=$lastName, profile=$profile, password=${if (password == null) "null" else "<redacted>"}, language=$language)"
 }
 
 /** The OpenAPI schema `IdentityMfaTotpEnrollVerifyDto`. */
@@ -2532,6 +2598,10 @@ internal data class IdentityMfaTotpEnrollVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityMfaTotpEnrollVerify(enrollmentToken=<redacted>, code=$code, label=$label, language=$language)"
 }
 
 /** The OpenAPI schema `IdentityMfaStepUpDto`. */
@@ -2603,6 +2673,10 @@ internal data class IdentityMfaStepUp(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityMfaStepUp(factor=$factor, code=$code, password=${if (password == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `MfaStepUpResponseDto`. */
@@ -2643,6 +2717,10 @@ internal data class MfaStepUpResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaStepUpResponse(stepUpToken=<redacted>, expiresAt=$expiresAt)"
 }
 
 /** The OpenAPI schema `EmailLanguageDto`. */
@@ -2734,6 +2812,10 @@ internal data class MfaChallengeTotp(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaChallengeTotp(challengeToken=<redacted>, code=$code, rememberDevice=$rememberDevice)"
 }
 
 /** The OpenAPI schema `MfaChallengeRecoveryCodeDto`. */
@@ -2792,6 +2874,10 @@ internal data class MfaChallengeRecoveryCode(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaChallengeRecoveryCode(challengeToken=<redacted>, code=$code, rememberDevice=$rememberDevice)"
 }
 
 /** The OpenAPI schema `MfaChallengeEmailOtpSendDto`. */
@@ -2842,6 +2928,10 @@ internal data class MfaChallengeEmailOtpSend(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaChallengeEmailOtpSend(challengeToken=<redacted>, language=$language)"
 }
 
 /** The OpenAPI schema `MfaChallengeEmailOtpVerifyDto`. */
@@ -2895,6 +2985,10 @@ internal data class MfaChallengeEmailOtpVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaChallengeEmailOtpVerify(challengeToken=<redacted>, code=$code, rememberDevice=$rememberDevice)"
 }
 
 /** The OpenAPI schema `ResolveIdentitySsoDto`. */
@@ -2965,6 +3059,13 @@ internal data class AuthenticateIdentitySso(
      * so it names its organization here.
      */
     val organization: String?,
+    /**
+     * PKCE (RFC 7636): the `code_verifier` whose S256 challenge the sign-in's start sent as
+     * `code_challenge`, 43 to 128 characters of `A-Z a-z 0-9 - . _ ~`. Required when the start sent
+     * a `code_challenge`, and refused when it did not; either refusal is `401
+     * auth.sso_token_invalid` and spends the token.
+     */
+    val codeVerifier: String?,
 ) {
     /** This value as the JSON object the API reads and writes. */
     fun toJson(): JSONObject {
@@ -2980,6 +3081,10 @@ internal data class AuthenticateIdentitySso(
 
         if (organization != null) {
             json.put("organization", organization)
+        }
+
+        if (codeVerifier != null) {
+            json.put("code_verifier", codeVerifier)
         }
 
         return json
@@ -3011,8 +3116,16 @@ internal data class AuthenticateIdentitySso(
                     json.optionalValue("organization")?.let { value ->
                         readString(value, "AuthenticateIdentitySsoDto.organization")
                     },
+                codeVerifier =
+                    json.optionalValue("code_verifier")?.let { value ->
+                        readString(value, "AuthenticateIdentitySsoDto.code_verifier")
+                    },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "AuthenticateIdentitySso(publishableKey=$publishableKey, ssoToken=<redacted>, trustedDeviceToken=${if (trustedDeviceToken == null) "null" else "<redacted>"}, organization=$organization, codeVerifier=${if (codeVerifier == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentitySocialLinkStartDto`. */
@@ -3068,6 +3181,10 @@ internal data class IdentitySocialLinkStart(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentitySocialLinkStart(returnUrl=$returnUrl, state=$state, currentPassword=${if (currentPassword == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentitySocialLinkStartResponseDto`. */
@@ -3133,6 +3250,9 @@ internal data class IdentitySocialLinkComplete(
                     )
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String = "IdentitySocialLinkComplete(linkCode=<redacted>)"
 }
 
 /** The OpenAPI schema `IdentitySocialUnlinkDto`. */
@@ -3165,6 +3285,10 @@ internal data class IdentitySocialUnlink(
                     }
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentitySocialUnlink(currentPassword=${if (currentPassword == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `IdentityPasskeyOptionsDto`. */
@@ -3248,6 +3372,10 @@ internal data class IdentityPasskeyOptionsResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityPasskeyOptionsResponse(passkeyToken=<redacted>, options=$options)"
 }
 
 /** The OpenAPI schema `IdentityPasskeyVerifyDto`. */
@@ -3342,6 +3470,10 @@ internal data class IdentityPasskeyVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityPasskeyVerify(publishableKey=$publishableKey, passkeyToken=<redacted>, response=$response, organization=$organization, trustedDeviceToken=${if (trustedDeviceToken == null) "null" else "<redacted>"})"
 }
 
 /** The OpenAPI schema `MfaChallengeWebAuthnOptionsDto`. */
@@ -3375,6 +3507,9 @@ internal data class MfaChallengeWebAuthnOptions(
                     )
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String = "MfaChallengeWebAuthnOptions(challengeToken=<redacted>)"
 }
 
 /** The OpenAPI schema `MfaChallengeWebAuthnOptionsResponseDto`. */
@@ -3603,6 +3738,10 @@ internal data class MfaChallengeWebAuthnVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaChallengeWebAuthnVerify(challengeToken=<redacted>, response=$response, rememberDevice=$rememberDevice)"
 }
 
 /** The OpenAPI schema `IdentityLoginMfaEnrollWebAuthnOptionsDto`. */
@@ -3646,6 +3785,10 @@ internal data class IdentityLoginMfaEnrollWebAuthnOptions(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLoginMfaEnrollWebAuthnOptions(publishableKey=$publishableKey, enrollmentToken=<redacted>)"
 }
 
 /** The OpenAPI schema `MfaWebAuthnEnrollOptionsResponseDto`. */
@@ -3694,6 +3837,10 @@ internal data class MfaWebAuthnEnrollOptionsResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaWebAuthnEnrollOptionsResponse(enrollmentToken=<redacted>, options=$options)"
 }
 
 /** The OpenAPI schema `IdentityLoginMfaEnrollWebAuthnVerifyDto`. */
@@ -3761,6 +3908,10 @@ internal data class IdentityLoginMfaEnrollWebAuthnVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityLoginMfaEnrollWebAuthnVerify(publishableKey=$publishableKey, enrollmentToken=<redacted>, response=$response, label=$label)"
 }
 
 /** The OpenAPI schema `IdentityMfaWebAuthnEnrollOptionsDto`. */
@@ -3885,6 +4036,10 @@ internal data class IdentityMfaWebAuthnEnrollVerify(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityMfaWebAuthnEnrollVerify(enrollmentToken=<redacted>, response=$response, label=$label, language=$language)"
 }
 
 /** The OpenAPI schema `MfaStepUpWebAuthnOptionsResponseDto`. */
@@ -3933,6 +4088,10 @@ internal data class MfaStepUpWebAuthnOptionsResponse(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaStepUpWebAuthnOptionsResponse(transitToken=<redacted>, options=$options)"
 }
 
 /** The OpenAPI schema `MfaStepUpWebAuthnVerifyDto`. */
@@ -3978,6 +4137,10 @@ internal data class MfaStepUpWebAuthnVerify(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "MfaStepUpWebAuthnVerify(transitToken=<redacted>, response=$response)"
 }
 
 /** The OpenAPI schema `SignupFieldsRefusalDataDto`. */
@@ -4205,6 +4368,10 @@ internal data class IdentityMfaChallengePrompt(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityMfaChallengePrompt(challengeToken=<redacted>, availableFactors=$availableFactors, expiresAt=$expiresAt)"
 }
 
 /** The OpenAPI schema `IdentityMfaEnrollmentPromptDto`. */
@@ -4290,6 +4457,10 @@ internal data class IdentityMfaEnrollmentPrompt(
                     },
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityMfaEnrollmentPrompt(enrollmentToken=<redacted>, availableFactors=$availableFactors, totp=$totp)"
 }
 
 /** The OpenAPI schema `IdentityProfileCompletionPromptDto`. */
@@ -4367,6 +4538,10 @@ internal data class IdentityProfileCompletionPrompt(
                     ),
             )
     }
+
+    /** This value with its secrets redacted, so a log of it holds none. */
+    override fun toString(): String =
+        "IdentityProfileCompletionPrompt(completionToken=<redacted>, fields=$fields, expiresAt=$expiresAt)"
 }
 
 /** The OpenAPI schema `WebAuthnRequestOptionsDto`. */

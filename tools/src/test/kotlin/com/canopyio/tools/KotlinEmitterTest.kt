@@ -30,6 +30,29 @@ class KotlinEmitterTest {
     }
 
     @Test
+    fun aTypeHoldingASecretPrintsItRedacted() {
+        val source =
+            emit(
+                """{"TokensDto":{"type":"object","required":["access_token","expires_in"],
+                    "properties":{
+                    "access_token":{"type":"string"},
+                    "refresh_token":{"type":"string","nullable":true},
+                    "expires_in":{"type":"integer"}}},
+                  "PlainDto":{"type":"object","properties":{"name":{"type":"string"}}}}""",
+                listOf("TokensDto", "PlainDto"),
+            )
+
+        assertTrue(
+            source.contains(
+                "\"Tokens(accessToken=<redacted>, " +
+                    "refreshToken=\${if (refreshToken == null) \"null\" else \"<redacted>\"}, " +
+                    "expiresIn=\$expiresIn)\""
+            )
+        )
+        assertEquals(1, Regex("override fun toString").findAll(source).count())
+    }
+
+    @Test
     fun freeFormObjectIsKeptAsTheJsonObjectItArrivesIn() {
         val source =
             emit(

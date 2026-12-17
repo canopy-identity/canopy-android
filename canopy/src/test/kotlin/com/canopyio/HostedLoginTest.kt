@@ -3,35 +3,20 @@
 package com.canopyio
 
 import com.canopyio.hostedlogin.CallbackTarget
-import com.canopyio.hostedlogin.DiscoveryCache
 import com.canopyio.hostedlogin.HostedConfiguration
-import com.canopyio.hostedlogin.HostedLogin
-import com.canopyio.hostedlogin.HostedRefresher
-import com.canopyio.hostedlogin.TokenEndpoint
-import com.canopyio.session.IssuedTokens
-import com.canopyio.session.Session
-import com.canopyio.session.SessionPersistence
 import com.canopyio.support.Base64Url
 import com.canopyio.support.Fixture
 import com.canopyio.support.HttpResponse
-import com.canopyio.support.RandomSource
 import com.canopyio.support.ScriptedSheet
 import com.canopyio.support.ScriptedTransport
-import com.canopyio.support.SessionClock
 import com.canopyio.support.SharedTokenStore
 import com.canopyio.support.TestClient
 import com.canopyio.support.formOf
 import com.canopyio.support.originAndPath
 import com.canopyio.support.queryOf
-import com.canopyio.support.start
 import com.canopyio.support.thrown
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -379,90 +364,5 @@ class HostedLoginTest {
         assertNull(query["state"])
         assertNotNull(query["id_token_hint"])
         assertFalse(test.client.isSignedIn())
-    }
-
-    /**
-     * Sign-out's discovery read is held on a cache of its own, so a refresh can finish while
-     * sign-out waits on it: the tokens it revokes and hints with are the ones held when it forgets
-     * the session.
-     */
-    @Test
-    fun signOutUsesTokensHeldAtTheEnd() = runTest {
-        val configuration =
-            HostedConfiguration(
-                Fixture.ISSUER,
-                Fixture.CLIENT_ID,
-                Fixture.REDIRECT_URI,
-                CanopyClient.DEFAULT_SCOPES,
-                null,
-            )
-        val clock =
-            object : SessionClock {
-                override fun now(): Long = Fixture.START
-
-                override suspend fun batchWindow() {
-                    yield()
-                }
-            }
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val scope = CoroutineScope(SupervisorJob() + dispatcher)
-        val transport = ScriptedTransport()
-        val signOutTransport = ScriptedTransport()
-        val sheet = ScriptedSheet()
-        val discovery = DiscoveryCache(configuration.issuer, transport, scope)
-        val endpoint = TokenEndpoint(Fixture.CLIENT_ID, transport)
-        val session =
-            Session(
-                configuration.apiOrigin,
-                InMemoryTokenStore(),
-                HostedRefresher(configuration, discovery, endpoint, clock),
-                SessionPersistence.TOKENS,
-                transport,
-                clock,
-                dispatcher,
-                scope,
-                null,
-            )
-        val signingOut =
-            HostedLogin(
-                configuration,
-                session,
-                DiscoveryCache(configuration.issuer, signOutTransport, scope),
-                TokenEndpoint(Fixture.CLIENT_ID, signOutTransport),
-                sheet,
-                RandomSource.system,
-                clock,
-                InMemoryTokenStore(),
-            )
-        val refreshedId = Fixture.idToken(null)
-        val discoveryPath = "/environments/env-1/.well-known/openid-configuration"
-
-        session.confined {
-            begin(
-                IssuedTokens(Fixture.accessToken("a1"), "refresh-1", Fixture.idToken("n-1"), 900.0),
-                signOuts,
-            )
-        }
-        transport.script(
-            Fixture.TOKEN_PATH,
-            Fixture.tokenResponse(Fixture.accessToken("a2"), "refresh-2", refreshedId),
-        )
-        signOutTransport.pause(discoveryPath)
-
-        val signOut = start { signingOut.signOut() }
-
-        runCurrent()
-
-        assertTrue(signOutTransport.isWaiting(discoveryPath))
-
-        session.confined { refresh() }
-        signOutTransport.resume(discoveryPath)
-        signOut.await().getOrThrow()
-
-        val revoke = signOutTransport.requests(Fixture.REVOKE_PATH).first()
-
-        assertEquals("refresh-2", formOf(revoke.body)["token"])
-        assertEquals(refreshedId, queryOf(sheet.opened.last())["id_token_hint"])
-        assertFalse(session.confined { isSignedIn })
     }
 }

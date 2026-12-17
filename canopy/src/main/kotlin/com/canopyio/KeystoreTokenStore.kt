@@ -36,7 +36,10 @@ internal constructor(private val file: File, private val cipher: TokenCipher) : 
         AesGcmCipher(KeystoreKey(KEY_ALIAS)),
     )
 
-    /** The stored value, or `null` when there is none or it no longer decrypts. */
+    /**
+     * The stored value, or `null` when there is none or it no longer decrypts. An empty file, which
+     * a delete that could not remove the file leaves, does not decrypt.
+     */
     override fun read(): ByteArray? {
         if (!file.exists()) {
             return null
@@ -74,9 +77,18 @@ internal constructor(private val file: File, private val cipher: TokenCipher) : 
         }
     }
 
-    /** Remove the stored value. Removing one that is not there is not an error. */
+    /**
+     * Remove the stored value. Removing one that is not there is not an error. A file that cannot
+     * be removed is emptied first, so it reads as no session, and then the failure is thrown.
+     */
     override fun delete() {
         if (file.exists() && !file.delete()) {
+            try {
+                file.writeBytes(ByteArray(0))
+            } catch (_: IOException) {
+                // The failure to remove it is what the caller is told.
+            }
+
             throw IOException("Could not delete $file.")
         }
     }

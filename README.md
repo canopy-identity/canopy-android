@@ -15,7 +15,7 @@ Add it from Maven Central at an exact version. In your app module's `build.gradl
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.3.1")
+    implementation("com.canopy-io:canopy-android:0.4.0")
 }
 ```
 
@@ -23,8 +23,8 @@ For the [sign-in form](#sign-in-form) drawn in Jetpack Compose, add its library 
 
 ```kotlin
 dependencies {
-    implementation("com.canopy-io:canopy-android:0.3.1")
-    implementation("com.canopy-io:canopy-android-ui:0.3.1")
+    implementation("com.canopy-io:canopy-android:0.4.0")
+    implementation("com.canopy-io:canopy-android-ui:0.4.0")
 }
 ```
 
@@ -143,7 +143,7 @@ Android may end the app's process while the Custom Tab is open. The sign-in is k
 
 - `restoreSession()` reads the session kept from the last run. Until it, or the first call that needs a token, has read the store, the session's status is `LOADING`.
 - `signIn(options)` opens the hosted sign-in in a Custom Tab over the app, its toolbar showing the sign-in host. The tab closes by itself once the person has signed in. A sign-in replaces any session held.
-- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in a Custom Tab with the ID token as the hint, so the next sign-in asks for the person again. The tab comes back to the app by itself on `postLogoutRedirectUri`. It reads the discovery document before it forgets the session: if Canopy cannot be reached before then, `signOut()` throws and the session stands. Once the session is forgotten it stays forgotten, even when a later step fails, and a sign-in or a refresh that finishes after a sign-out keeps nothing.
+- `signOut()` forgets the session, revokes its refresh token, then opens Canopy's end-session page in a Custom Tab with the ID token as the hint, so the next sign-in asks for the person again. The tab comes back to the app by itself on `postLogoutRedirectUri`. The session is forgotten first, so the person is signed out of the app even with no network, and even when the stored session cannot be read: `signOut()` then throws `Unreachable`, as Canopy could not be told. Once the session is forgotten it stays forgotten, even when a later step fails, and a sign-in or a refresh that finishes after a sign-out keeps nothing, its refresh token revoked. When the store cannot delete the session, `KeystoreTokenStore` empties its file, which then reads as no session, and `signOut()` throws the store's `IOException` once every other step is done.
 - `getAccessToken()` returns a current access token for your own API, or `null` when nobody is signed in. It is refreshed when a call needs one that is about to expire, not on a timer, and calls made at the same time share one refresh. A refresh that could not finish throws its error and keeps the session, so the next call tries again. `refresh()` trades the refresh token for new tokens now.
 - `getSnapshot()` gives the session now: its `status` (`LOADING`, `SIGNED_IN` or `SIGNED_OUT`), the ID token's `claims` while signed in, and the `error` that ended the last sign-in or the session. `changes()` is a `Flow` that emits each time the session, a permission answer or the organizations change, so read what you render again when it does. A change made before you start collecting is not replayed, so read the snapshot once when you start.
 
@@ -248,7 +248,8 @@ canopy.verifyMfaCode(challengeToken, MfaCodeFactor.TOTP, code, rememberDevice = 
 - `enrollTotp` finishes `MfaEnrollmentRequired` with the authenticator app, `enrollWebAuthn` with a passkey or security key, and `completeProfile` finishes `ProfileCompletionRequired` with the answers it asked for. `SignupAnswer` answers one of the Environment's own fields: `Text`, `Number` or `Flag`.
 - `switchOrganization(organizationId)` moves the session into another of the person's organizations, which may ask a second factor first.
 - `signInWithSso` and `signInWithSocial` open the sign-in in a Custom Tab and finish it when it comes back to `returnUrl`. To open the address yourself, `ssoSignInUrl` and `socialSignInUrl` return it, and `start(url)` finishes it. `resolveSso(email)` says whether an address signs in through an organization's identity provider.
-- `signOut()` forgets the session here first, then asks Canopy to end it. Whatever Canopy answers, the client is signed out.
+- `signOut()` forgets the session here first, then asks Canopy to end it. Whatever Canopy answers, the client is signed out; only no answer at all throws, since the session may still stand at Canopy. A refresh that finishes after the sign-out keeps nothing, and its session is ended at Canopy too. When the store cannot be read or cannot delete the session, the person is signed out all the same, and `signOut()` throws the store's error once Canopy has answered.
+- Each single sign-on and social sign-in start carries a PKCE challenge (S256) from a random verifier the client keeps with the return's `state`, and `start(url)` sends that verifier to redeem the return, so a return another app on the device receives on the same custom scheme cannot be redeemed by it, nor handed to this app to sign the person in as someone else. A return kept by an earlier version of the SDK, with no verifier, finishes as `state_mismatch`: start the sign-in again. An `https` App Link verified for your app ([Redirecting through an App Link](#redirecting-through-an-app-link)) is the stronger `returnUrl` still, as no other app can claim it. Linking a social account sends no verifier: Canopy redeems a link only for the person who started it.
 
 **Email verification, password reset and invitations**
 
@@ -339,6 +340,7 @@ CanopySignIn(
 
 - **The return address.** Single sign-on and social sign-in open a Custom Tab and come back to `returnUrl`: one of the Environment's SSO return URLs, such as `com.example.app:/sso`, whose scheme is the `canopyRedirectScheme` placeholder, so `CanopyRedirectActivity` receives it ([Build settings](#build-settings)), or an `https` App Link added to its intent filter ([Redirecting through an App Link](#redirecting-through-an-app-link)). Without `returnUrl` the form leaves those buttons out. Closing the tab returns to the same screen.
 - **Passkeys.** The form offers a passkey on the sign-in screen, and a passkey or security key for a second factor and for setting one up, only while the Environment allows it, `nativePasskeysAvailable` is `true` and the device runs Android 9 or later; otherwise those buttons are absent. The Environment's domain serves the `/.well-known/assetlinks.json` that names your app, as described under [Direct API](#direct-api). A prompt the person closes, or one no key answers, says so on the screen it was opened from.
+- **Secrets on the screen.** While recovery codes or an authenticator app's key are on the screen, on Android 13 and later the form turns off the activity's picture in the Recents screen (`setRecentsScreenshotEnabled(false)`), so the codes do not show there, and turns it back on when they leave. Android cannot say whether the app had turned it off itself, so it is turned back on all the same: an app that keeps it off for that activity uses `FLAG_SECURE` on its window, which the form never changes. Screenshots the person takes still show the codes. Before Android 13 the Recents picture shows them; an app that wants them hidden there sets `FLAG_SECURE` on the window while `onScreenChange` reports a screen that shows them (`CanopySignInScreen` and `CanopyAccountScreen` name them), which also blocks screenshots.
 - **Links the app is opened with.** When the Environment's auth-email links point at your own domain (`authLinksBaseUrl` in `getConfig()`), they arrive at `/verify-email`, `/reset-password` and `/accept-invite` there. Declare an App Link for those paths on the activity that shows the form, and pass the address as `CanopySignInStart.Link(intent.data.toString())`.
 
 **System bars and the keyboard**
@@ -404,10 +406,10 @@ These checks decide what a screen shows. Your API still verifies the access toke
 
 ## Errors
 
-A failure is a `CanopyError`, carrying the same error codes as Canopy's other SDKs, with one exception: a stored session that cannot be read throws the store's own error. Branch on `code`, never on a message.
+A failure is a `CanopyError`, carrying the same error codes as Canopy's other SDKs, with one exception: a stored session that cannot be read, or that `signOut()` could not delete, throws the store's own error. Branch on `code`, never on a message.
 
 - `CanopyError.Refused`: Canopy answered and refused, or the client refused what it was handed. `code` is an OAuth error (`invalid_grant`, `login_required`), the API's error code (`request.rate_limited`), or the client's own (`state_mismatch`, `invalid_token`, `invalid_issuer`, `server_error`, `session_changed`). `status` and `retryAfterSeconds` come from the response, and `needsSignIn` is true when the person has to sign in again: show your sign-in button rather than trying again silently. `details` carries what a refusal names beyond its code, and `signupFieldProblems` the sign-up fields Canopy refused (each one's `key` and why), for showing beside each field.
-- `CanopyError.Unreachable`: no answer could be read from Canopy, or no browser could open the Custom Tab.
+- `CanopyError.Unreachable`: no answer could be read from Canopy, or no browser could open the Custom Tab. A redirect is one: the SDK never follows a redirect, so a refresh token, a password or a step-up proof never reaches another address. The `reason` names the origin the redirect pointed to (never its path or query); set the `issuer` or `baseUrl` to that final address. A refresh that meets a redirect keeps the session. A `reason` never holds what an answer that could not be read said, so logging an error writes no token.
 - `CanopyError.Cancelled`: the person closed the Custom Tab without finishing. Nothing changed.
 - `CanopyError.UnsupportedRedirectUri`: the redirect or sign-out address cannot receive an answer on Android, such as an `http` address.
 

@@ -298,6 +298,16 @@ internal class DirectReplayWorld(
                 problems += "$place: $sent does not match $pattern"
             }
 
+            val challenge = matcher["verifies_challenge"] as? String
+
+            if (challenge != null) {
+                if (captured[challenge] == null) {
+                    problems += "$place: verifies $challenge, which the case has not captured"
+                } else if (Base64Url.sha256(sent) != captured[challenge]) {
+                    problems += "$place: $sent is not the verifier of the challenge $challenge"
+                }
+            }
+
             val name = matcher["capture"] as? String
 
             if (name != null) {
@@ -398,7 +408,7 @@ internal class DirectReplayWorld(
 
     companion object {
         private val REFERENCES = setOf("jwt", "bearer", "captured", "served_seconds", "served_time")
-        private val RULES = setOf("absent", "capture", "pattern")
+        private val RULES = setOf("absent", "capture", "pattern", "verifies_challenge")
         private val TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
 

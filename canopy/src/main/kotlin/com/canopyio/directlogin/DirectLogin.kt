@@ -53,6 +53,7 @@ import com.canopyio.generated.MfaChallengeWebAuthnVerify
 import com.canopyio.generated.MfaWebAuthnEnrollOptionsResponse
 import com.canopyio.generated.ResolveIdentitySso
 import com.canopyio.generated.SwitchOrganization
+import com.canopyio.hostedlogin.Pkce
 import com.canopyio.hostedlogin.WebAuthenticator
 import com.canopyio.session.IssuedTokens
 import com.canopyio.session.Session
@@ -110,10 +111,17 @@ internal class DirectLogin(
 
         val pending = state.takePending(stateParameter ?: "")
         val isLink = pending?.kind == DirectState.Pending.Kind.LINK
+        val verifier = pending?.codeVerifier
 
         // A return answers only the kind of request it was started as: a sign-in's `state` never
-        // accepts a `link_code`, a link's never an `sso_token`.
-        if (pending == null || (linkCode != null && !isLink) || (ssoToken != null && isLink)) {
+        // accepts a `link_code`, a link's never an `sso_token`. A sign-in kept with no verifier is
+        // not one this client started.
+        if (
+            pending == null ||
+                (linkCode != null && !isLink) ||
+                (ssoToken != null && isLink) ||
+                (!isLink && verifier == null)
+        ) {
             val mismatch =
                 CanopyError.clientRefusal(
                     "state_mismatch",
@@ -151,6 +159,7 @@ internal class DirectLogin(
                             ssoToken = ssoToken ?: "",
                             trustedDeviceToken = state.deviceToken(),
                             organization = pending.organization,
+                            codeVerifier = verifier,
                         )
                         .toJson(),
                     null,
@@ -411,13 +420,19 @@ internal class DirectLogin(
         )
     }
 
+    /**
+     * Forget the session here first, then ask Canopy to end it. A store that cannot be read or
+     * cannot delete the session does not keep the person signed in; its error is thrown once Canopy
+     * has answered.
+     */
     suspend fun signOut() {
         session.confined {
-            receiveCall()
+            receiveSignOut()
 
-            val (accessToken, refreshToken) = signOutDirect()
+            val signedOut = signOut()
 
-            logout(accessToken, refreshToken)
+            logout(signedOut.accessToken, signedOut.refreshToken)
+            signedOut.storeFailure?.let { throw it }
         }
     }
 
@@ -812,7 +827,11 @@ internal class DirectLogin(
     suspend fun openAndFinish(url: String, returnUrl: String): DirectSignInResult =
         start(authenticator.authenticate(url, returnUrl))
 
-    /** Keep a fresh `state` for a sign-in's return, and the address that starts it. */
+    /**
+     * Keep a fresh `state` for a sign-in's return, with a PKCE verifier, and the address that
+     * starts it, carrying the verifier's S256 challenge. The return address may be a custom scheme
+     * another app on the device claims too: only this client holds the verifier that redeems it.
+     */
     private suspend fun leave(
         route: String,
         returnUrl: String,
@@ -820,11 +839,13 @@ internal class DirectLogin(
         language: String?,
     ): String = session.confined {
         val returnState = random.randomString()
+        val pkce = Pkce(random)
         val query =
             mutableListOf(
                 "publishable_key" to key,
                 "return_url" to returnUrl,
                 "state" to returnState,
+                "code_challenge" to pkce.challenge,
             )
 
         // An empty language would be refused at the start, so none is sent.
@@ -838,6 +859,7 @@ internal class DirectLogin(
                 organization,
                 null,
                 clock.now(),
+                pkce.verifier,
             ),
             returnState,
         )

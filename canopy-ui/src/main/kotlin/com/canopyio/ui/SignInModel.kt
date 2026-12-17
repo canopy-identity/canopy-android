@@ -289,7 +289,14 @@ internal class SignInModel(
     private fun fail(error: Throwable) {
         val failure =
             error as? CanopyError
-                ?: CanopyError.Refused("server_error", error.toString(), null, null, null)
+                ?: CanopyError.Refused(
+                    "server_error",
+                    // Its kind alone: an exception's message can hold what it was reading.
+                    "Failed with ${error.javaClass.name}.",
+                    null,
+                    null,
+                    null,
+                )
         val words = words
 
         phase =

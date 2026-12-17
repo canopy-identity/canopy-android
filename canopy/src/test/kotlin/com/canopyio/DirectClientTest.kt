@@ -382,6 +382,115 @@ class DirectClientTest {
         assertNull(IsoTime.parse("tomorrow"))
     }
 
+    // Single sign-on and social sign-in returns, bound with PKCE
+
+    @Test
+    fun aSingleSignOnStartCarriesAnS256ChallengeAndItsReturnTheVerifier() = runTest {
+        val test = DirectTestClient(this)
+        val start =
+            queryOf(test.client.ssoSignInUrl("conn-1", SsoType.OIDC, "com.example.app:/sso"))
+        val challenge = start["code_challenge"] ?: ""
+
+        assertTrue(Regex("^[A-Za-z0-9_-]{43}$").matches(challenge))
+        assertNull(start["code_challenge_method"])
+
+        val verifier = test.finish(start["state"] ?: "")
+
+        assertTrue(Regex("^[A-Za-z0-9._~-]{43,128}$").matches(verifier))
+        assertEquals(challenge, Base64Url.sha256(verifier))
+    }
+
+    @Test
+    fun aSocialSignInStartCarriesAChallengeToo() = runTest {
+        val test = DirectTestClient(this)
+        val start = queryOf(test.client.socialSignInUrl("google", "com.example.app:/sso"))
+        val verifier = test.finish(start["state"] ?: "")
+
+        assertEquals(start["code_challenge"], Base64Url.sha256(verifier))
+    }
+
+    @Test
+    fun twoStartsWaitingTogetherEachKeepTheirOwnVerifier() = runTest {
+        val test = DirectTestClient(this)
+        val first =
+            queryOf(test.client.ssoSignInUrl("conn-1", SsoType.SAML, "com.example.app:/sso"))
+        val second = queryOf(test.client.socialSignInUrl("github", "com.example.app:/sso"))
+
+        assertFalse(first["code_challenge"] == second["code_challenge"])
+
+        val secondVerifier = test.finish(second["state"] ?: "")
+
+        test.signOut()
+
+        val firstVerifier = test.finish(first["state"] ?: "")
+
+        assertEquals(first["code_challenge"], Base64Url.sha256(firstVerifier))
+        assertEquals(second["code_challenge"], Base64Url.sha256(secondVerifier))
+    }
+
+    @Test
+    fun aReturnKeptWithNoVerifierIsAStateTheClientDoesNotKnowAndSendsNothing() = runTest {
+        val test = DirectTestClient(this)
+
+        test.stateStore.value =
+            JSONObject(
+                    mapOf(
+                        "pending" to
+                            mapOf(
+                                "state-old" to
+                                    mapOf("kind" to "sign_in", "created_at" to Fixture.START),
+                                "state-link" to
+                                    mapOf(
+                                        "kind" to "link",
+                                        "provider" to "google",
+                                        "created_at" to Fixture.START,
+                                    ),
+                            )
+                    )
+                )
+                .toString()
+                .toByteArray()
+
+        val result = test.client.start("com.example.app:/sso?state=state-old&sso_token=sso-1")
+
+        assertEquals("state_mismatch", (result as DirectSignInResult.Error).error.code)
+        assertTrue(test.transport.requests(path("sso/authenticate")).isEmpty())
+
+        // The other return kept beside it still stands, and a new start is kept with it.
+        val start =
+            queryOf(test.client.ssoSignInUrl("conn-1", SsoType.OIDC, "com.example.app:/sso"))
+
+        assertEquals(setOf("state-link", start["state"]), test.keptStates())
+        assertEquals(start["code_challenge"], Base64Url.sha256(test.finish(start["state"] ?: "")))
+    }
+
+    @Test
+    fun anAccountLinkStartCarriesNoChallengeAndKeepsNoVerifier() = runTest {
+        val test = DirectTestClient(this)
+
+        test.transport.script(path("login"), signedIn())
+        test.client.signInWithPassword("person@example.test", "a password")
+        test.transport.script(
+            path("social-links/google/start"),
+            Fixture.json(
+                200,
+                mapOf(
+                    "data" to
+                        mapOf("authorization_url" to "https://accounts.example.test/authorize?x=1")
+                ),
+            ),
+        )
+
+        val address = test.client.socialLinkUrl("google", "com.example.app:/sso", "a password")
+        val sent =
+            body(test.transport.requests(path("social-links/google/start")).last()) as Map<*, *>
+        val kept = String(test.stateStore.value ?: ByteArray(0))
+
+        assertNull(queryOf(address)["code_challenge"])
+        assertFalse(sent.containsKey("code_challenge"))
+        assertFalse(kept.contains("code_verifier"))
+    }
+
     // Stand-ins
 
     private fun path(route: String): String = "/v1/identity/auth/$route"
@@ -509,6 +618,54 @@ private class DirectTestClient(scope: TestScope) {
         stateStore.value =
             JSONObject().put(DirectState.DEVICE_TOKEN, token).toString().toByteArray()
     }
+
+    /** The `state` of every return the store keeps. */
+    fun keptStates(): Set<String?> =
+        stateStore.value
+            ?.let { JSONObject(String(it)).optJSONObject("pending")?.keys()?.asSequence()?.toSet() }
+            .orEmpty()
+
+    /** Come back from a start with `state`, signed in, and return the verifier it sent. */
+    suspend fun finish(state: String): String {
+        val route = "/v1/identity/auth/sso/authenticate"
+        val before = transport.requests(route).size
+
+        transport.script(route, signedInAnswer())
+
+        val result = client.start("com.example.app:/sso?state=$state&sso_token=sso-1")
+
+        assertTrue("the return gave $result", result is DirectSignInResult.Step)
+
+        val requests = transport.requests(route)
+
+        assertEquals(before + 1, requests.size)
+
+        val sent = JSONObject(String(requests.last().body ?: ByteArray(0)))
+
+        return sent.optString("code_verifier", "")
+    }
+
+    private fun signedInAnswer(): HttpResponse =
+        Fixture.json(
+            200,
+            mapOf(
+                "data" to
+                    mapOf(
+                        "requires_mfa_challenge" to false,
+                        "expires_in" to 900,
+                        "identity" to
+                            mapOf(
+                                "id" to "person-1",
+                                "email" to "person@example.test",
+                                "first_name" to "Ada",
+                                "last_name" to "Lovelace",
+                            ),
+                        "access_token" to Fixture.accessToken("a1"),
+                        "token_type" to "Bearer",
+                        "refresh_token" to "refresh-1",
+                    )
+            ),
+        )
 
     /** The remembered device the store keeps, or `null`. */
     fun keptDevice(): String? =
