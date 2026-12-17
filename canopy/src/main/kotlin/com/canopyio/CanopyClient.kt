@@ -151,10 +151,14 @@ public class CanopyClient private constructor(wiring: Wiring) {
      *
      * The session is forgotten first, with no network and with a store that cannot be read, and
      * stays forgotten whatever fails after: a refresh still in flight keeps nothing and has its
-     * refresh token revoked. Throws [CanopyError.Unreachable] when Canopy could not be reached to
-     * revoke and end the session there. When the store could not delete the session, the store's
-     * error (an `IOException` from [KeystoreTokenStore], which empties its file so the next launch
-     * starts signed out) is thrown once every other step is done.
+     * refresh token revoked. Ending the session in the tab revokes the tokens too, so the tab opens
+     * even when the revocation gets no answer. Throws [CanopyError.Unreachable] when the discovery
+     * document could not be read, or when the revocation got no answer and the tab was closed
+     * before it came back on [HostedConfiguration.postLogoutRedirectUri]. Without a post-logout
+     * address closing the tab is how it ends, so the app cannot be told whether Canopy was reached.
+     * When the store could not delete the session, the store's error (an `IOException` from
+     * [KeystoreTokenStore], which empties its file so the next launch starts signed out) is thrown
+     * once every other step is done.
      */
     public suspend fun signOut() {
         hostedLogin.signOut()
