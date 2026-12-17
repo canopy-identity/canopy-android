@@ -10,7 +10,9 @@ import java.util.WeakHashMap
 /**
  * Keeps the activity's Recents preview off while this is on the screen: a view showing recovery
  * codes or an authenticator app's key calls it, so the picture Android keeps for the Recents screen
- * does not show them. A screenshot the person takes still does: this is not `FLAG_SECURE`.
+ * does not show them. A screenshot the person takes still does: this is not `FLAG_SECURE`. Recents
+ * opened straight from the form shows the app live, secret included, until the person moves on;
+ * only `FLAG_SECURE` hides that.
  *
  * Android 13 (API 33) and later; earlier versions have no way to turn the preview off alone, and
  * show the secret in Recents. Nothing happens when the form is not in an activity.

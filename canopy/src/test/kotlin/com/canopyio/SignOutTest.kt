@@ -61,6 +61,117 @@ class SignOutTest {
         assertTrue(test.ended.isEmpty())
     }
 
+    /**
+     * The usual offline sign-out: discovery is held from the sign-in, so only the revocation finds
+     * no network. The tab still opens, as ending the session there revokes the tokens too; closed
+     * before it came back, nothing shows Canopy was told, so the app is told.
+     */
+    @Test
+    fun aHostedSignOutWhoseRevocationGetsNoAnswerAndWhoseTabIsClosedThrows() = runTest {
+        val test = TestClient(this)
+
+        test.signIn()
+        test.transport.scriptFailure(Fixture.REVOKE_PATH)
+        test.sheet.answer = { throw CanopyError.Cancelled() }
+
+        thrown<CanopyError.Unreachable> { test.client.signOut() }
+
+        assertEquals(
+            "https://auth.example.test/auth/logout",
+            originAndPath(test.sheet.opened.last()),
+        )
+        assertEquals(SessionSnapshot.Status.SIGNED_OUT, test.client.getSnapshot().status)
+        assertNull(test.store.value)
+    }
+
+    /** The tab came back with the sign-out's state: Canopy ended the session and its tokens. */
+    @Test
+    fun aHostedSignOutWhoseRevocationGetsNoAnswerReturnsWhenTheTabComesBack() = runTest {
+        val test = TestClient(this)
+
+        test.signIn()
+        test.transport.scriptFailure(Fixture.REVOKE_PATH)
+        test.sheet.answer = { url -> "${Fixture.POST_LOGOUT}?state=${queryOf(url)["state"]}" }
+        test.client.signOut()
+
+        assertEquals(
+            "https://auth.example.test/auth/logout",
+            originAndPath(test.sheet.opened.last()),
+        )
+        assertEquals(SessionSnapshot.Status.SIGNED_OUT, test.client.getSnapshot().status)
+        assertNull(test.store.value)
+    }
+
+    /** A revocation Canopy answered, whatever the answer, leaves a closed tab quiet. */
+    @Test
+    fun aHostedSignOutWhoseRevocationWasAnsweredIsQuietWhenTheTabIsClosed() = runTest {
+        for (status in listOf(200, 400, 503)) {
+            val test = TestClient(this)
+
+            test.signIn()
+            test.transport.script(Fixture.REVOKE_PATH, HttpResponse(status))
+            test.sheet.answer = { throw CanopyError.Cancelled() }
+            test.client.signOut()
+
+            assertFalse(test.client.isSignedIn())
+        }
+    }
+
+    /** Without a post-logout address closing the tab is the normal end, so nothing can be told. */
+    @Test
+    fun aHostedSignOutWithoutAPostLogoutAddressIsQuietWhenTheRevocationGetsNoAnswer() = runTest {
+        val test = TestClient(this, postLogout = null)
+
+        test.signIn()
+        test.transport.scriptFailure(Fixture.REVOKE_PATH)
+        test.sheet.answer = { throw CanopyError.Cancelled() }
+        test.client.signOut()
+
+        assertEquals(
+            "https://auth.example.test/auth/logout",
+            originAndPath(test.sheet.opened.last()),
+        )
+        assertFalse(test.client.isSignedIn())
+    }
+
+    /** With no end-session endpoint the revocation was the only way to tell Canopy. */
+    @Test
+    fun aHostedSignOutWithNoEndSessionEndpointThrowsWhenTheRevocationGetsNoAnswer() = runTest {
+        val test = TestClient(this)
+
+        test.transport.discovery = Fixture.discovery - "end_session_endpoint"
+        test.signIn()
+
+        val opened = test.sheet.opened.size
+
+        test.transport.scriptFailure(Fixture.REVOKE_PATH)
+
+        thrown<CanopyError.Unreachable> { test.client.signOut() }
+
+        assertEquals(opened, test.sheet.opened.size)
+        assertEquals(SessionSnapshot.Status.SIGNED_OUT, test.client.getSnapshot().status)
+        assertNull(test.store.value)
+    }
+
+    /** Any answer to the revocation is Canopy's: ending the session at Canopy goes on. */
+    @Test
+    fun aHostedSignOutWhoseRevocationIsRefusedStillEndsTheSessionAtCanopy() = runTest {
+        for (status in listOf(400, 503)) {
+            val test = TestClient(this)
+
+            test.signIn()
+            test.transport.script(Fixture.REVOKE_PATH, HttpResponse(status))
+            test.sheet.answer = { url -> "${Fixture.POST_LOGOUT}?state=${queryOf(url)["state"]}" }
+            test.client.signOut()
+
+            assertEquals(
+                "https://auth.example.test/auth/logout",
+                originAndPath(test.sheet.opened.last()),
+            )
+            assertFalse(test.client.isSignedIn())
+        }
+    }
+
     @Test
     fun aHostedSignOutGoesThroughWhenTheStoreCannotBeRead() = runTest {
         val store = SharedTokenStore()
